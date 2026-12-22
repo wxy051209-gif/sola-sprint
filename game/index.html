@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103644">
+  <title>Sola Sprint — Porto Sole</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body data-phase="menu">
+  <canvas id="world" aria-label="Porto Sole coastal circuit"></canvas>
+  <div id="grade"></div>
+  <div id="ui">
+    <section id="menu" class="sheet">
+      <div class="eyebrow"><i class="sun"></i> PORTO SOLE <span> / </span> GRAND PRIX</div>
+      <h1><span>SOLA</span><em>SPRINT</em></h1>
+      <div class="traits"><i class="check"></i> 3 LAPS <span>•</span> 8 KARTS <span>•</span> 1.06 KM</div>
+      <button class="primary" id="start">Start race <b>»</b></button>
+      <div class="hint"><kbd>ENTER</kbd> TO START <span> / </span> <button id="how">How to play</button></div>
+    </section>
+    <div id="hud">
+      <div class="timing">
+        <div class="place"><strong id="rank">8</strong><sup id="suffix">TH</sup><small>/ 8</small></div>
+        <div class="lap"><i class="check"></i> LAP <b id="lap">1 / 3</b></div>
+        <time id="elapsed">00:00.00</time>
+      </div>
+      <button id="item" aria-label="Use item"><span id="icon"><b>?</b></span><kbd>SHIFT</kbd></button>
+      <div id="announce"><small id="above"></small><b id="word"></b><small id="below"></small></div>
+      <div id="toast"></div>
+      <canvas id="map" width="428" height="336" aria-label="Circuit map"></canvas>
+      <div id="speed">
+        <div><strong id="velocity">000</strong> <b>KM/H</b></div>
+        <div class="meter"><div id="fill"></div></div>
+        <small id="power"></small>
+      </div>
+    </div>
+    <section id="result" class="sheet">
+      <div class="eyebrow"><i class="check"></i> PORTO SOLE <span> / </span> RESULTS</div>
+      <h2 id="outcome"></h2>
+      <div id="total"></div>
+      <div class="section-label">FINAL STANDINGS</div>
+      <div id="standings"></div>
+      <div class="section-label">LAP SPLITS</div>
+      <div id="splits"></div>
+      <p id="record"></p>
+      <button class="primary" id="again">Race again <b>»</b></button>
+      <button class="back" id="home">Main menu</button>
+    </section>
+    <div id="toolbar">
+      <button class="tool" id="mute" title="Sound (M)" aria-label="Mute audio">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path id="soundwaves" d="M15 8q4 4 0 8m3-11q7 7 0 14" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+      </button>
+      <button class="tool" id="pause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
+    </div>
+    <div id="modal" hidden>
+      <section>
+        <h3 id="dialogTitle"></h3>
+        <div class="controls">
+          <div><kbd>W A S D</kbd> <kbd>↑ ← ↓ →</kbd> Drive &amp; brake</div>
+          <div><kbd>SPACE</kbd> Hold in a turn, release to boost</div>
+          <div><kbd>SHIFT</kbd> Use pickup <kbd>M</kbd> Sound <kbd>ESC</kbd> Pause</div>
+        </div>
+        <div id="guide"></div>
+        <p>Hit the gas on 1 for a launch boost. Cut across gold aprons to shave time off a lap.</p>
+        <button id="resume" class="primary"></button>
+        <button id="restart" class="back">Restart race</button>
+        <button id="exit" class="back">Main menu</button>
+      </section>
+    </div>
+  </div>
+  <audio id="music" src="assets/bgm-solar.mp3" preload="auto" loop></audio>
+  <script src="vendor/three.min.js"></script>
+  <script src="src/solar.js"></script>
+  <script src="src/circuit.js"></script>
+  <script src="src/driving.js"></script>
+  <script src="src/race.js"></script>
+  <script src="src/geometry.js"></script>
+  <script src="src/asphalt.js"></script>
+  <script src="src/port.js"></script>
+  <script src="src/sky.js"></script>
+  <script src="src/karts.js"></script>
+  <script src="src/effects.js"></script>
+  <script src="src/view.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/hud.js"></script>
+  <script src="src/play.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+/out/
+/transcripts*.tar.gz
+/node_modules/
+/*.zip
+.makefun/owner.json
+.DS_Store
