@@ -5,7 +5,7 @@ function buildMidnightWorld(scene, track) {
   const {scenery: set, colors: c, halfWidth: w} = track.theme, L = track.length;
   const frame = new Batch(), glow = new Batch(), subtle = new Batch();
 
-  function gantry(s) {
+  function gantry(s, idx) {
     const p = track.sample(s);
     frame.road(p);
     glow.road(p);
@@ -14,31 +14,61 @@ function buildMidnightWorld(scene, track) {
     const h = 8.4;
     for (const side of [-1, 1]) {
       const x = side * span;
-      // Sleek chamfered dark steel uprights
-      frame.box(x, h * .46, 0, 1.05, h * .92, 1.15, '#111B2E');
-      frame.box(x + side * .35, .9, 0, .65, 1.8, 1.45, '#182742');
+      // Sleek chamfered dark steel uprights (lifted indigo-slate tone for readable silhouette)
+      frame.box(x, h * .46, 0, 1.05, h * .92, 1.15, '#132038');
+      frame.box(x + side * .35, .9, 0, .65, 1.8, 1.45, '#1B2D4D');
       // Vertical inner cyan telemetry light tube
       glow.box(x - side * .54, h * .46, 0, .18, h * .82, .22, c.cyan);
       subtle.box(x - side * .56, h * .46, .34, .08, h * .78, .08, '#0D5E75');
       subtle.box(x - side * .56, h * .46, -.34, .08, h * .78, .08, '#0D5E75');
       // 45-degree chamfer knee connecting upright inward to overhead span
-      frame.box(x - side * .92, h - .28, 0, 2.35, .86, 1.08, '#111B2E', 0, 0, -side * .64);
+      frame.box(x - side * .92, h - .28, 0, 2.35, .86, 1.08, '#132038', 0, 0, -side * .64);
       glow.box(x - side * 1.12, h - .56, 0, 2.15, .18, .22, c.cyan, 0, 0, -side * .64);
       // Small outer acid-lime status tick
       glow.box(x + side * .56, 2.6, 0, .1, .75, .16, c.lime);
+      // Every 3rd gantry adds sleek cantilever telemetry arm & beacon for architectural variety
+      if (idx % 3 === 0) {
+        frame.box(x + side * 1.35, h + .25, 0, 2.6, .32, .42, '#1A2B4A');
+        glow.box(x + side * 2.55, h + .48, 0, .26, .26, .26, side > 0 ? c.magenta : c.cyan);
+      }
     }
     // Overhead bridge truss
-    frame.box(0, h + .48, 0, span * 2 - 2.0, .96, 1.08, '#10192B');
-    frame.box(0, h + 1.02, 0, span * 1.55, .22, .65, '#1B2D4B');
+    frame.box(0, h + .48, 0, span * 2 - 2.0, .96, 1.08, '#111C31');
+    frame.box(0, h + 1.02, 0, span * 1.55, .22, .65, '#1F3457');
+    if (idx % 3 === 1) {
+      // Twin overhead telemetry cable stays
+      for (const side of [-1, 1]) {
+        frame.box(side * 4.2, h + 1.55, 0, .18, 1.1, .18, '#1F3457');
+        glow.box(side * 4.2, h + 2.15, 0, .22, .12, .22, c.cyan);
+      }
+    }
     // Underside continuous glowing cyan light tube
     glow.box(0, h - .02, 0, span * 2 - 3.6, .2, .24, c.cyan);
     // Thin telemetry tick markers along outer face
     for (let k = -2; k <= 2; k++) {
       glow.box(k * 2.4, h + .48, .56, .65, .09, .05, k === 0 ? c.lime : c.cyan);
     }
+    // Monospace sector ID plate mounted on every 2nd gantry
+    if (idx % 2 === 0) {
+      const tag = 'S09-' + String(idx + 1).padStart(2, '0');
+      const tex = graphic(192, 64, (g, gw, gh) => {
+        g.fillStyle = '#090D16'; g.fillRect(0, 0, gw, gh);
+        g.strokeStyle = '#00F0FF'; g.lineWidth = 4; g.strokeRect(3, 3, gw - 6, gh - 6);
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '700 34px ui-monospace, Consolas, monospace';
+        g.fillStyle = '#E6F1FF'; g.fillText(tag, gw / 2, gh / 2 + 2);
+      });
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.5, .84),
+        new THREE.MeshBasicMaterial({map: tex, side: THREE.DoubleSide})
+      );
+      place(plate, p, h + .48);
+      plate.translateZ(.60);
+      scene.add(plate);
+    }
   }
 
-  for (const u of set.gantries) gantry(u * L);
+  set.gantries.forEach((u, i) => gantry(u * L, i));
 
   // Elevated viaduct piers dropping down into the wireframe terrain grid
   const pierCount = 26;

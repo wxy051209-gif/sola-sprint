@@ -13,14 +13,58 @@ class RaceHUD {
   constructor(race) {
     this.race=race;
     this.icon=-2;
+    this.icon2=-2;
     this.map=el('map').getContext('2d');
     this.chart=el('telemetryChart')?.getContext('2d')||null;
     this.tacho=el('tacho')?.getContext('2d')||null;
+    this.tacho2=el('tacho2')?.getContext('2d')||null;
     this.applyTheme(race);
+  }
+  syncMeta() {
+    const r=this.race;
+    const diff=r.difficulty||'normal';
+    const diffLabel=(DIFFICULTY[diff]||DIFFICULTY.normal).label;
+    const two=r.players===2;
+    document.body.dataset.difficulty=diff;
+    document.body.dataset.players=two?'2':'1';
+    for(const btn of document.querySelectorAll('.diff-opt')) {
+      const active=btn.dataset.diff===diff;
+      btn.classList.toggle('active',active);
+      btn.setAttribute('aria-checked',String(active));
+    }
+    for(const btn of document.querySelectorAll('.mode-opt')) {
+      const active=Number(btn.dataset.players)===(two?2:1);
+      btn.classList.toggle('active',active);
+      btn.setAttribute('aria-checked',String(active));
+    }
+    label('diffChip',diffLabel);
+    label('resDiff',diffLabel);
+    label('itemKey',two?'L-SHIFT':'SHIFT');
+    const ks=el('keystrip');
+    if(ks) {
+      ks.innerHTML=two
+        ?'<span><b>P1</b> <kbd>WASD</kbd>+<kbd>SPACE</kbd>+<kbd>L-SHIFT</kbd></span>'+
+          '<span><b>P2</b> <kbd>↑←↓→</kbd>+<kbd>R-SHIFT</kbd>/<kbd>NUM0</kbd>+<kbd>/</kbd></span>'+
+          '<span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Scene</span>'+
+          '<span><kbd>Q</kbd><kbd>E</kbd> Diff</span>'
+        :'<span><kbd>WASD</kbd> Steer</span>'+
+          '<span><kbd>SPACE</kbd> Drift</span>'+
+          '<span><kbd>SHIFT</kbd> Item</span>'+
+          '<span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Scene</span>'+
+          '<span><kbd>Q</kbd><kbd>E</kbd> Diff</span>'+
+          '<span><kbd>TAB</kbd> 1P/2P</span>';
+    }
+    const bar=el('controlsBar');
+    if(bar) {
+      bar.innerHTML=two
+        ?'<span><b>P1</b> <kbd>WASD</kbd> STEER</span><i>•</i><span><kbd>SPACE</kbd> DRIFT</span><i>•</i><span><kbd>L-SHIFT</kbd> ITEM</span>'
+        :'<span><kbd>WASD</kbd> STEER</span><i>•</i><span><kbd>SPACE</kbd> DRIFT BOOST</span><i>•</i><span><kbd>SHIFT</kbd> ITEM</span>';
+    }
   }
   applyTheme(race) {
     this.race=race;
     this.icon=-2;
+    this.icon2=-2;
     const theme=race.theme;
     const night=!!theme.night, riso=!!theme.riso;
     document.body.dataset.theme=theme.id||'solar';
@@ -52,11 +96,17 @@ class RaceHUD {
     el('item').classList.remove('loaded');
     el('icon').innerHTML='<b>?</b>';
     label('itemName','');
+    if(el('item2')) {
+      el('item2').classList.remove('loaded');
+      el('icon2').innerHTML='<b>?</b>';
+      label('itemName2','');
+    }
     for(const btn of document.querySelectorAll('.theme-opt')) {
       const active=btn.dataset.pick===(theme.id||'solar');
       btn.classList.toggle('active',active);
       btn.setAttribute('aria-checked',String(active));
     }
+    this.syncMeta();
     this.line=new Path2D();
     for(let i=0;i<=240;i++) {
       const {x,z}=race.track.sample(race.track.length*i/240);
@@ -169,8 +219,7 @@ class RaceHUD {
       g.fillText('L0'+(i+1)+' '+clockText(p.v),p.x,p.y-10);
     });
   }
-  drawTachometer(c) {
-    const g=this.tacho;
+  drawTachometer(c,g=this.tacho) {
     if(!g) return;
     const cx=120, cy=120, R=102;
     g.clearRect(0,0,240,240);
@@ -237,25 +286,37 @@ class RaceHUD {
     g.beginPath();g.arc(cx,cy,4.5,0,TAU);g.fillStyle='#F2A900';g.fill();
   }
   results() {
-    const r=this.race,c=r.player,night=!!r.theme.night,riso=!!r.theme.riso;
-    const record=c.finish<this.pb;
+    const r=this.race,c=r.player,c2=r.player2,night=!!r.theme.night,riso=!!r.theme.riso;
+    const p1Time=c.finish||c.finalTime||r.time;
+    const record=c.finish>0 && c.finish<this.pb;
     if(record) {
       this.pb=c.finish;
       try{localStorage.setItem(r.theme.storageKey,String(this.pb));}catch{}
     }
-    label('outcome',c.rank===1?'Victory!':c.rank+suffix(c.rank)+' place');
-    label('total',clockText(c.finish));
-    label('record',(record?'NEW PERSONAL BEST':'PERSONAL BEST')+'  /  '+clockText(this.pb));
+    if(c2) {
+      const r1=c.finalRank||c.rank, r2=c2.finalRank||c2.rank;
+      const winText=r1===1?'P1 Victory!':r2===1?'P2 Victory!':(r1<=r2?'P1 Leads!':'P2 Leads!');
+      label('outcome',winText);
+      label('total','P1 #'+r1+' · P2 #'+r2);
+      label('record','P1 '+clockText(p1Time)+'  /  P2 '+clockText(c2.finish||c2.finalTime||r.time));
+    } else {
+      label('outcome',c.rank===1?'Victory!':c.rank+suffix(c.rank)+' place');
+      label('total',clockText(p1Time));
+      label('record',(record?'NEW PERSONAL BEST':'PERSONAL BEST')+'  /  '+clockText(this.pb));
+    }
     const ratingEl=el('rating');
     if(ratingEl) {
-      const grade=c.rank===1?'S':c.rank<=3?'A':'B';
+      const bestRank=c2?Math.min(c.finalRank||c.rank,c2.finalRank||c2.rank):c.rank;
+      const grade=bestRank===1?'S':bestRank<=3?'A':'B';
       ratingEl.textContent=night?'RANK '+grade:riso?'EDITION \'74':'';
     }
+    const diffLabel=(DIFFICULTY[r.difficulty]||DIFFICULTY.normal).label;
+    label('resDiff',diffLabel);
     const standings=el('standings');
     standings.replaceChildren();
     const order=(r.finalOrder.length?r.finalOrder:r.order).slice().sort((a,b)=>
       (a.finalRank||a.rank)-(b.finalRank||b.rank));
-    const leaderTime=order.length?(order[0].finalTime||order[0].finish||r.time):c.finish;
+    const leaderTime=order.length?(order[0].finalTime||order[0].finish||r.time):p1Time;
     let shownTime=leaderTime;
     order.forEach((car,index)=>{
       const row=document.createElement('div');
@@ -263,7 +324,7 @@ class RaceHUD {
       shownTime=index===0?leaderTime:Math.max(time,shownTime+.01);
       const delta=Math.max(0,shownTime-leaderTime);
       const badgeColor=night?(car.livery[4]||'#00F0FF'):car.livery[2];
-      row.className=car===c?'current':'';
+      row.className=car===c?'current':car===c2?'current2':'';
       row.innerHTML='<b class="standing-rank">'+(index+1)+'</b>'+
         '<i style="--livery:'+badgeColor+'"></i>'+
         '<span><strong>'+car.livery[0]+'</strong><small>#'+car.livery[1]+'</small></span>'+
@@ -278,49 +339,57 @@ class RaceHUD {
     });
     if(night) this.drawTelemetryChart(c.splits,r.best);
   }
-  draw() {
-    const r=this.race,c=r.player,night=!!r.theme.night,riso=!!r.theme.riso;
-    if(document.body.dataset.phase!==r.phase) {
-      document.body.dataset.phase=r.phase;
-      if(r.phase==='results')this.results();
-    }
-    if(r.phase==='menu'||r.phase==='results')return;
-    label('rank',c.rank);label('suffix',suffix(c.rank));
-    label('lap',c.lap+' / '+r.theme.laps);
-    label('elapsed',clockText(c.finish||r.time));
-    label('velocity',String(Math.round(c.v*3.6)).padStart(3,'0'));
-    const fill=el('fill');
+  drawPlayerPanel(c,ids,iconKey,tachoCtx,grid,end,start) {
+    const r=this.race,night=!!r.theme.night,riso=!!r.theme.riso;
+    label(ids.rank,c.rank);label(ids.suffix,suffix(c.rank));
+    label(ids.lap,c.lap+' / '+r.theme.laps);
+    label(ids.elapsed,clockText(c.finish||r.time));
+    label(ids.velocity,String(Math.round(c.v*3.6)).padStart(3,'0'));
+    const fill=el(ids.fill);
     const hot=c.boost>0||c.magnet>0;
     fill.style.transform='scaleX('+Math.min(1,c.drift?c.charge/1.15:c.v/42)+')';
     if(night) {
       fill.style.background=c.drift?(c.charge>=1.15?'#CCFF00':c.charge>=.48?'#00F0FF':'#E6F1FF'):hot?'#CCFF00':'#00F0FF';
     } else if(riso) {
       fill.style.background=c.drift?(c.charge>=1.15?'#E63B2E':c.charge>=.48?'#F2A900':'#1E4E79'):hot?'#E63B2E':'#F2A900';
-      this.drawTachometer(c);
+      this.drawTachometer(c,tachoCtx);
     } else {
       fill.style.background=c.drift?(c.charge>=1.15?'#ff602c':c.charge>=.48?'#ffdf33':'#fff7e6'):hot?'var(--mint)':'var(--gold)';
     }
     const rawPower=c.finish?'':c.drift?(c.charge>=1.15?'SUPER DRIFT':c.charge>=.48?'RELEASE  »':'DRIFT'):c.magnet?(night?'SIGNAL LOCK':riso?'DRAFT TOW':'MAG PULL'):hot?(night?'OVERCLOCK':riso?'OVERPRINT TURBO':'BOOST'):c.shield?'SHIELD  '+Math.ceil(c.shield):'';
-    const grid=r.phase==='countdown',end=r.phase==='finish',start=r.phase==='race'&&r.time<.79;
-    const toastText=r.notice && !end&&!start?r.note:'';
-    label('power',toastText && rawPower===toastText?'':rawPower);
-    if(this.icon!==c.item) {
-      this.icon=c.item;
-      el('item').classList.toggle('loaded',c.item>=0);
+    const toastText=c.notice && !end&&!start?c.note:'';
+    label(ids.power,toastText && rawPower===toastText?'':rawPower);
+    if(this[iconKey]!==c.item) {
+      this[iconKey]=c.item;
+      el(ids.item).classList.toggle('loaded',c.item>=0);
       if(c.item>=0) {
-        el('icon').replaceChildren(this.icons[c.item]);
-        label('itemName',(night||riso)?r.theme.items[c.item].name.toUpperCase():'');
+        el(ids.icon).replaceChildren(this.icons[c.item].cloneNode());
+        label(ids.itemName,(night||riso)?r.theme.items[c.item].name.toUpperCase():'');
       } else {
-        el('icon').innerHTML='<b>?</b>';
-        label('itemName','');
+        el(ids.icon).innerHTML='<b>?</b>';
+        label(ids.itemName,'');
       }
+    }
+    label(ids.toast,toastText);
+    const gradeEl=el(ids.grade);
+    if(gradeEl) gradeEl.style.backgroundColor=c.flash?(night?'rgba(255,42,109,'+c.flash+')':riso?'rgba(230,59,46,'+c.flash+')':'rgba(255,66,21,'+c.flash+')'):'';
+  }
+  draw() {
+    const r=this.race,c=r.player,c2=r.player2;
+    if(document.body.dataset.phase!==r.phase) {
+      document.body.dataset.phase=r.phase;
+      if(r.phase==='results')this.results();
+    }
+    if(r.phase==='menu'||r.phase==='results')return;
+    const grid=r.phase==='countdown',end=r.phase==='finish',start=r.phase==='race'&&r.time<.79;
+    this.drawPlayerPanel(c,{rank:'rank',suffix:'suffix',lap:'lap',elapsed:'elapsed',velocity:'velocity',fill:'fill',power:'power',item:'item',icon:'icon',itemName:'itemName',toast:'toast',grade:'grade'},'icon',this.tacho,grid,end,start);
+    if(c2) {
+      this.drawPlayerPanel(c2,{rank:'rank2',suffix:'suffix2',lap:'lap2',elapsed:'elapsed2',velocity:'velocity2',fill:'fill2',power:'power2',item:'item2',icon:'icon2',itemName:'itemName2',toast:'toast2',grade:'grade2'},'icon2',this.tacho2,grid,end,start);
     }
     el('announce').className=grid?'counting':'';
     label('word',grid?Math.min(3,Math.ceil(r.count)):start?'GO!':end?'FINISH!':'');
-    label('above',end?c.rank+suffix(c.rank).toUpperCase()+' PLACE':'');
-    label('below',end?clockText(c.finish):'');
-    label('toast',toastText);
-    el('grade').style.backgroundColor=r.flash?(night?'rgba(255,42,109,'+r.flash+')':riso?'rgba(230,59,46,'+r.flash+')':'rgba(255,66,21,'+r.flash+')'):'';
+    label('above',end?(c2?'P1 #'+c.rank+' · P2 #'+c2.rank:c.rank+suffix(c.rank).toUpperCase()+' PLACE'):'');
+    label('below',end?clockText(c.finish||r.time):'');
     this.drawMap();
   }
 }

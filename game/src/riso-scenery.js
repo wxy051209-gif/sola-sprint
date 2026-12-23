@@ -124,6 +124,42 @@ function buildRisoWorld(scene, track) {
     props.quad([0, 4.3, .02], [side * 1.32, 4.0, .02], [side * 1.28, 3.65, .02], [0, 3.92, .02], c.paper);
   }
 
+  // Countryside European heritage landmarks: hilltop farmhouse + campanile bell tower,
+  // vineyard rows, ink-outlined hay bales, and slender poplar tree rows (100% original, zero commercial IP!)
+  for (const [u, side] of [[.072, -1], [.52, -1]]) {
+    const p = track.sample(u * L, side * (w + 22));
+    props.road(p, 3.2, side > 0 ? -PI / 2 : PI / 2);
+    // Stone farmhouse main wing + vermilion pitched roof
+    props.box(0, 3.2, 0, 9.4, 6.4, 6.2, c.paper);
+    props.box(0, 6.9, 1.7, 9.8, .35, 3.8, c.vermilion, .35);
+    props.box(0, 6.9, -1.7, 9.8, .35, 3.8, c.vermilion, -.35);
+    props.box(0, 7.6, 0, 10.0, .24, .32, c.ink);
+    // Arched windows & shutter accents
+    for (const wx of [-2.8, 0, 2.8]) props.box(wx, 3.8, 3.16, 1.1, 1.7, .12, c.blue);
+    // Iconic slender geometric campanile bell tower beside the farmhouse
+    props.box(5.8, 6.8, -.5, 2.7, 13.6, 2.7, c.paper);
+    props.box(5.8, 11.4, .9, 1.1, 1.9, .14, c.ink);
+    props.tube(5.8, 15.1, -.5, .14, 2.15, 3.1, c.vermilion, 4);
+    // Tall slender poplar row flanking the farmhouse ridge
+    for (let k = 0; k < 5; k++) {
+      const px = -8.5 - k * 2.8;
+      props.tube(px, 1.4, -1.2, .12, .18, 2.8, c.wood, 5);
+      props.tube(px, 5.4, -1.2, .16, .95, 7.4, k % 2 ? '#31644E' : '#4B8B6F', 6);
+    }
+  }
+  // Vineyard contour strips & ink-outlined golden hay bales on countryside meadows
+  for (const u of [.045, .115, .215, .345, .475, .645, .785, .905]) {
+    const pVine = track.sample(u * L, -(w + 11.5));
+    props.road(pVine, 1.1);
+    for (let r = 0; r < 3; r++) {
+      props.box(-r * 2.2, .55, 0, .72, 1.1, 12.5, r % 2 ? '#31644E' : '#4B8B6F');
+    }
+    const pBale = track.sample((u + .02) * L, -(w + 7.2));
+    props.road(pBale, .25);
+    props.tube(0, .75, 0, .95, .95, 1.5, '#E6BE58', 10, 0, .4, PI / 2);
+    props.tube(-1.9, .75, 1.4, .95, .95, 1.5, '#D9AD46', 10, 0, -.3, PI / 2);
+  }
+
   // Original circular geometric vintage race number boards (NO real brand badges!)
   const makeRoundelBoard = (num, accent) => graphic(256, 256, (g, gw, gh) => {
     g.clearRect(0, 0, gw, gh);

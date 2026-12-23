@@ -26,12 +26,14 @@ function buildPort(scene,track) {
         const A=arch(a,h),D=arch(d,h);
         b.quad(A,D,[D[0],13,h],[A[0],13,h],col);
       }
-      b.quad(arch(a,z),arch(d,z),arch(d,-z),arch(a,-z),c.stone);
+      b.quad(arch(a,z),arch(d,z),arch(d,-z),arch(a,-z),'#D9C39F');
     }
     b.box(0,13,0,24,.34,2.88,c.stone);
     b.box(0,13.29,0,23.7,.3,2.43,col);
     b.box(0,11.99,z,1.14,1.8,.22,c.stone);
     b.tube(0,12.06,z+.15,.39,.39,.08,c.stripe,12,PI/2);
+    // Warm shaded contact base plinths under arcade piers
+    for(const side of [-1,1]) b.box(side*10.4,.04,0,3.35,.08,3.2,'#465861');
   }
   function cypress(x,y,z,h) {
     b.tube(x,y+.9,z,.14,.23,2,c.wood,6);
@@ -109,7 +111,27 @@ function buildPort(scene,track) {
     b.box(0,8,5.3,5,4,4,c.wall); b.box(0,10.06,5.3,5.5,.4,4.5,c.stripe);
   }
   for(const u of set.arcades) arcade(u*L);
+  // Festive Mediterranean Bauhaus bunting strings sagging across key coastal straights
+  const buntingCols=[c.stripe,'#ffbf25','#41daca',c.wall];
+  for(const u of [.048,.073,.198,.322,.568,.735,.845,.922]) {
+    b.road(track.sample(u*L));
+    const span=10.2, segs=12;
+    for(let j=0;j<segs;j++) {
+      const f0=j/segs, f1=(j+1)/segs, fm=(f0+f1)/2;
+      const x0=mix(-span,span,f0), x1=mix(-span,span,f1), xm=(x0+x1)/2;
+      const y0=6.9-1.15*Math.sin(f0*PI), y1=6.9-1.15*Math.sin(f1*PI), ym=6.9-1.15*Math.sin(fm*PI)-.82;
+      b.tri([x0,y0,0],[x1,y1,0],[xm,ym,0],buntingCols[j%4]);
+    }
+  }
   for(const [u,d] of set.lighthouse) tower(u,d);
+  // Hero stone harbour breakwater pier & moored sails near the primary lighthouse
+  const pierBase=track.sample(.124*L,24);
+  b.at(pierBase.x,set.sea,pierBase.z,.52);
+  b.box(0,.7,0,22,1.6,4.2,c.stone);
+  b.box(0,1.55,0,22.4,.28,4.5,c.wall);
+  b.box(0,.05,0,25,.08,7.2,'#abebda');
+  b.tube(10,2.4,0,.85,1.0,2.4,c.stripe,10);
+  b.tube(10,3.9,0,.45,.45,.7,'#ffbf25',10);
   flush();
   // Facets cut from the same road frames keep the cliff lip continuous.
   const contour=(s,d,y)=>{
@@ -122,7 +144,14 @@ function buildPort(scene,track) {
     b.at();
     const a=contour(s,9.13,-.08),e=contour(t,9.13,-.08);
     const f=contour(s,14+Math.cos(i)*2,-27),g=contour(t,14+Math.cos(i+1)*2,-27);
-    b.tri(a,e,g,pick(c.cliff)); b.tri(a,g,f,pick(c.cliff));
+    const cliffCol=i%5===0?'#C9976B':pick(c.cliff);
+    b.tri(a,e,g,cliffCol); b.tri(a,g,f,cliffCol);
+    // Shore foam line along cliff sea base
+    const seaA=contour(s,13.6,-(track.sample(s).y-set.sea)+.06);
+    const seaE=contour(t,13.6,-(track.sample(t).y-set.sea)+.06);
+    const seaF=contour(s,16.8,-(track.sample(s).y-set.sea)+.06);
+    const seaG=contour(t,16.8,-(track.sample(t).y-set.sea)+.06);
+    b.quad(seaA,seaE,seaG,seaF,'#abebda');
     b.quad(contour(s,-11,-.1),contour(t,-11,-.1),contour(t,-30,-.2),contour(s,-30,-.2),c.summit);
     if(i%3===0) {
       b.road(track.sample(s,-22-rand()*5));

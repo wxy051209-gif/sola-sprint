@@ -34,8 +34,40 @@ function coast(scene,theme) {
   }
   const bank=clouds.mesh(new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),false);
   sky.add(bank);
-  const sea=new THREE.Mesh(new THREE.PlaneGeometry(1250,1250),new THREE.MeshBasicMaterial({color:c.water}));
+  // Radial depth-graded Mediterranean sea (bright turquoise shoal near coast -> deep cerulean horizon)
+  const seaTex=graphic(512,512,(g,w,h)=>{
+    const rg=g.createRadialGradient(w/2,h/2,55,w/2,h/2,w*.49);
+    rg.addColorStop(0,'#2AC4BC');
+    rg.addColorStop(.32,'#0A9BAA');
+    rg.addColorStop(.68,'#067790');
+    rg.addColorStop(1,'#095874');
+    g.fillStyle=rg;g.fillRect(0,0,w,h);
+  });
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(1250,1250),new THREE.MeshBasicMaterial({map:seaTex}));
   sea.rotation.x=-PI/2;sea.position.y=theme.scenery.sea;scene.add(sea);
+  // Sunlit horizontal golden-white sea shimmer path aligned toward the sun (.39, .20, -1)
+  const glintTex=graphic(256,512,(g,w,h)=>{
+    g.clearRect(0,0,w,h);
+    const grd=g.createLinearGradient(0,h,0,0);
+    grd.addColorStop(0,'rgba(255,244,205,0)');
+    grd.addColorStop(.25,'rgba(255,244,205,0.22)');
+    grd.addColorStop(.68,'rgba(255,235,175,0.44)');
+    grd.addColorStop(1,'rgba(255,250,225,0.08)');
+    g.fillStyle=grd;
+    g.beginPath();g.moveTo(w*.34,h);g.lineTo(w*.66,h);g.lineTo(w*.92,0);g.lineTo(w*.08,0);g.closePath();g.fill();
+    g.fillStyle='rgba(255,252,232,0.58)';
+    for(let y=18;y<h-24;y+=14) {
+      const span=(1-y/h)*w*.34+14;
+      const cx=w/2+Math.sin(y*.7)*14;
+      g.fillRect(cx-span/2,y,span,3.2);
+    }
+  });
+  const glint=new THREE.Mesh(new THREE.PlaneGeometry(240,460),new THREE.MeshBasicMaterial({
+    map:glintTex,transparent:true,opacity:.62,blending:THREE.AdditiveBlending,depthWrite:false
+  }));
+  glint.rotation.x=-PI/2;glint.rotation.z=-.37;
+  glint.position.set(165,theme.scenery.sea+.05,-230);
+  scene.add(glint);
   const waves=new Batch();
   for(let i=0;i<3300;i++) {
     const a=rand()*TAU,r=90+rand()*205,x=r*Math.sin(a),z=r*Math.cos(a),w=.76+rand()*6.6;
@@ -70,9 +102,11 @@ function midnightSky(scene,theme) {
         vec3 v=normalize(ray);
         float h=smoothstep(-.05,.38,v.y);
         vec3 sky=mix(haze,zenith,pow(h,.58));
-        // Subtle cyan atmospheric horizon band
-        float band=exp(-abs(v.y-.02)*14.);
-        sky+=vec3(0.,.14,.22)*band*.42;
+        // Subtle cyan-to-magenta atmospheric horizon glow band (restrained ~24% peak)
+        float band=exp(-abs(v.y-.022)*15.);
+        float sweep=.5+.5*sin(atan(v.x,v.z)*2.0+.8);
+        vec3 glowCol=mix(vec3(0.,.82,1.),vec3(1.,.16,.44),sweep*.42);
+        sky+=glowCol*band*.26;
         // Restrained crisp starfield in upper sky
         if(v.y>.07){
           vec2 uv=vec2(atan(v.x,v.z)*38.,v.y*90.);
@@ -110,40 +144,53 @@ function midnightSky(scene,theme) {
   terrGeo.computeVertexNormals();
   const baseFloor=new THREE.Mesh(terrGeo,new THREE.MeshBasicMaterial({color:'#090D16',polygonOffset:true,polygonOffsetFactor:1}));
   scene.add(baseFloor);
-  const wire=new THREE.Mesh(terrGeo,new THREE.MeshBasicMaterial({
-    color:c.cyan,wireframe:true,transparent:true,opacity:.23
+  // Vertex-colored wireframe terrain grid: dimmed softly right beside the track, glowing crisply 40m+ out
+  const wireGeo=terrGeo.clone();
+  const wPos=wireGeo.attributes.position;
+  const wCols=new Float32Array(wPos.count*3);
+  const cNear=paint('#083448'), cFar=paint(c.cyan);
+  for(let i=0;i<wPos.count;i++){
+    const dist=Math.hypot(wPos.getX(i),wPos.getZ(i));
+    const f=clamp((dist-138)/65,0,1);
+    wCols[i*3]=mix(cNear.r,cFar.r,f);
+    wCols[i*3+1]=mix(cNear.g,cFar.g,f);
+    wCols[i*3+2]=mix(cNear.b,cFar.b,f);
+  }
+  wireGeo.setAttribute('color',new THREE.BufferAttribute(wCols,3));
+  const wire=new THREE.Mesh(wireGeo,new THREE.MeshBasicMaterial({
+    vertexColors:true,wireframe:true,transparent:true,opacity:.26
   }));
   wire.position.y=.08;
   scene.add(wire);
 
-  // Distant dark city skyline silhouettes with dot-matrix lit windows
+  // Multi-layer dark indigo-violet city skyline silhouettes with crisp cyan/white windows & magenta roof beacons
   const city=new Batch(), lights=new Batch(), rand=seeded(theme.scenery.seed+17);
-  for(let i=0;i<58;i++){
-    const a=i/58*TAU+(rand()-.5)*.06;
-    const r=258+rand()*86;
+  for(let i=0;i<64;i++){
+    const near=i<24;
+    const a=i/(near?24:40)*TAU+(rand()-.5)*.08;
+    const r=near?(225+rand()*36):(276+rand()*82);
     const x=r*Math.sin(a), z=r*Math.cos(a);
-    const bw=10+rand()*18, bd=10+rand()*16, bh=24+rand()*74;
+    const bw=10+rand()*18, bd=10+rand()*16, bh=near?(30+rand()*68):(24+rand()*84);
+    const towerCol=near?(i%3===0?'#15203A':'#111B33'):'#0B1324';
     city.at(x,gridY-6,z,a);
     lights.at(x,gridY-6,z,a);
-    city.box(0,bh/2,0,bw,bh,bd,'#0C1527');
-    if(rand()<.45) city.box(0,bh+3,0,bw*.62,6,bd*.62,'#0E1A30');
-    // Subtle dot-matrix window strips on inward face (-z faces origin when rotated by a)
-    const rows=Math.min(7,Math.floor(bh/11));
-    const cols=Math.min(4,Math.floor(bw/4.2));
+    city.box(0,bh/2,0,bw,bh,bd,towerCol);
+    if(rand()<.5) city.box(0,bh+3.2,0,bw*.58,6.4,bd*.58,near?'#192746':'#0E1A30');
+    const rows=Math.min(8,Math.floor(bh/10));
+    const cols=Math.min(4,Math.floor(bw/4.0));
     for(let row=0;row<rows;row++){
-      if(rand()<.35)continue;
-      const wy=10+row*9.5;
+      if(rand()<(near?.28:.42))continue;
+      const wy=10+row*9.2;
       for(let col=0;col<cols;col++){
-        if(rand()<.45)continue;
+        if(rand()<.42)continue;
         const wx=(col-(cols-1)/2)*(bw/(cols+1));
-        const colHex=rand()<.72?c.cyan:rand()<.85?c.frost:'#FF9F1C';
-        lights.box(wx,wy,-bd/2-.18,1.2,.42,.08,colHex);
+        const colHex=rand()<.74?c.cyan:rand()<.92?c.frost:'#FF9F1C';
+        lights.box(wx,wy,-bd/2-.18,1.35,.46,.08,colHex);
       }
     }
-    // Restrained vertical corner trim or rooftop aviation beacon
-    if(bh>65) {
-      lights.box(0,bh+6.6,0,.7,.7,.7,c.magenta);
-      if(rand()<.5) lights.box(bw/2+.12,bh*.52,-bd/2-.12,.22,bh*.78,.22,'#0B6B82');
+    if(bh>58) {
+      lights.box(0,bh+6.8,0,.78,.78,.78,c.magenta);
+      if(near && rand()<.65) lights.box(bw/2+.12,bh*.52,-bd/2-.12,.22,bh*.78,.22,'#0C7D96');
     }
   }
   scene.add(city.mesh(poster,false),lights.mesh(poster,false));
@@ -174,8 +221,11 @@ function risoSky(scene,theme) {
         float dotDist=length(fract(grid)-.5);
         float dotMask=1.-smoothstep(.16,.24,dotDist);
         sky=mix(sky,blue,dotMask*smoothstep(.08,.48,v.y)*.16);
-        // Soft vintage warm sun disc
+        // Vintage warm sun disc + subtle Risograph offset vermilion misprint ring
         float r=distance(v,normalize(vec3(.38,.23,-1.)));
+        float rOff=distance(v,normalize(vec3(.396,.218,-1.)));
+        float ring=smoothstep(.066,.061,rOff)*(1.-smoothstep(.056,.052,rOff));
+        sky=mix(sky,vec3(.90,.23,.18),ring*.48);
         sky=mix(sky,vec3(.965,.935,.86),.35*exp(-r*4.5));
         sky=mix(sky,vec3(.965,.935,.86),1.-smoothstep(.058,.062,r));
         gl_FragColor=vec4(sky,1.);
@@ -185,11 +235,11 @@ function risoSky(scene,theme) {
   const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,16),mat);
   sky.renderOrder=4;sky.material.depthTest=true;scene.add(sky);
 
-  // Capsule-shaped geometric vintage cream clouds with crisp charcoal ink outlines
+  // Capsule-shaped geometric vintage cream clouds with charcoal ink outlines + Risograph ochre misprint echo
   const clouds=new Batch(), rand=seeded(theme.scenery.seed+7);
   for(let i=0;i<22;i++) {
     const a=i/22*TAU+(rand()-.5)*.14;
-    clouds.at(345*Math.sin(a),36+rand()*68,345*Math.cos(a),a);
+    clouds.at(345*Math.sin(a),36+rand()*66,345*Math.cos(a),a);
     const w=22+rand()*20, h=5.5+rand()*4.5;
     clouds.box(0,0,0,w,h,8,c.paper);
     clouds.rock(-w*.46,0,0,h*.9,h*.55,5.5,c.paper,1);
@@ -197,9 +247,14 @@ function risoSky(scene,theme) {
     clouds.rock(w*.12,h*.55,0,w*.32,h*.62,6,c.paper,1);
   }
   const cloudMesh=clouds.mesh(new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),false);
-  const cloudInk=clouds.outlineMesh(.55,c.ink);
+  const cloudInk=clouds.outlineMesh(.52,c.ink);
   cloudInk.material.fog=false;
-  sky.add(cloudMesh,cloudInk);
+  const cloudEcho=new THREE.Mesh(
+    cloudMesh.geometry.clone(),
+    new THREE.MeshBasicMaterial({color:'#F2A900',transparent:true,opacity:.32,fog:false,depthWrite:false})
+  );
+  cloudEcho.position.set(2.4,-1.4,0);
+  sky.add(cloudEcho,cloudMesh,cloudInk);
 
   // Rolling European countryside floor beneath the valley
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(1300,1300),new THREE.MeshBasicMaterial({color:'#4B8B6F'}));
@@ -214,22 +269,22 @@ function risoSky(scene,theme) {
   }
   scene.add(meadows.mesh(poster,false));
 
-  // Layered 3-tone Prussian-blue mountain ranges around the horizon with crisp charcoal outlines
-  const hills=new Batch();
+  // Correct aerial-perspective 3-layer Prussian-blue mountain ranges (near darker -> far pale misty blue!)
   const layers=[
-    {r:245,count:26,hLo:18,hHi:32,col:'#6493AF'},
-    {r:292,count:24,hLo:32,hHi:52,col:'#31678F'},
-    {r:352,count:22,hLo:52,hHi:82,col:'#163C61'}
+    {r:232,count:26,hLo:14,hHi:24,col:'#3A6D8E',outline:.72},
+    {r:288,count:24,hLo:20,hHi:32,col:'#6A96B0',outline:.48},
+    {r:348,count:22,hLo:26,hHi:40,col:'#9CB8C8',outline:.30}
   ];
   for(const layer of layers) {
+    const hills=new Batch();
     for(let i=0;i<layer.count;i++) {
       const a=i/layer.count*TAU+(rand()-.5)*.08;
       const h=layer.hLo+rand()*(layer.hHi-layer.hLo);
-      const w=52+rand()*54;
-      hills.at(layer.r*Math.sin(a),-8,layer.r*Math.cos(a),a);
-      hills.rock(0,h*.42,0,w,h,36,layer.col,0,.06,.1,.08);
+      const w=56+rand()*52;
+      hills.at(layer.r*Math.sin(a),-6,layer.r*Math.cos(a),a);
+      hills.rock(0,h*.42,0,w,h,34,layer.col,0,.05,.08,.06);
     }
+    scene.add(hills.mesh(poster,false),hills.outlineMesh(layer.outline,c.ink));
   }
-  scene.add(hills.mesh(poster,false),hills.outlineMesh(.85,c.ink));
   return sky;
 }

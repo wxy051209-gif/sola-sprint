@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="src/style.css">
 </head>
-<body data-phase="menu" data-theme="solar">
+<body data-phase="menu" data-theme="solar" data-players="1" data-difficulty="normal">
   <canvas id="world" aria-label="Racing circuit"></canvas>
   <div id="grade"></div>
   <div id="risoGrain" aria-hidden="true"></div>
@@ -17,6 +17,7 @@
       <div class="eyebrow"><i class="sun"></i> <b id="menuPlace">PORTO SOLE</b> <span> / </span> <b id="menuSeries">GRAND PRIX</b></div>
       <h1><span id="heroTop">SOLA</span><em id="heroBottom">SPRINT</em></h1>
       <div class="traits"><i class="check"></i> 3 LAPS <span>•</span> 8 KARTS <span>•</span> 1.06 KM</div>
+      <div class="picker-label">CIRCUIT SCENE</div>
       <div class="theme-picker" role="radiogroup" aria-label="Circuit theme">
         <button class="theme-opt active" id="pickSolar" data-pick="solar" role="radio" aria-checked="true">
           <i class="swatch solar-sw"></i>
@@ -31,22 +32,42 @@
           <span><strong>RISO '74</strong><small>Colline 74</small></span>
         </button>
       </div>
+      <div class="setup-grid">
+        <div class="setup-col">
+          <div class="picker-label">AI DIFFICULTY</div>
+          <div class="diff-picker" role="radiogroup" aria-label="AI difficulty">
+            <button class="diff-opt" id="diffEasy" data-diff="easy" role="radio" aria-checked="false"><span>EASY</span><i class="pips p1"></i></button>
+            <button class="diff-opt active" id="diffNormal" data-diff="normal" role="radio" aria-checked="true"><span>NORMAL</span><i class="pips p2"></i></button>
+            <button class="diff-opt" id="diffHard" data-diff="hard" role="radio" aria-checked="false"><span>HARD</span><i class="pips p3"></i></button>
+            <button class="diff-opt" id="diffHell" data-diff="hell" role="radio" aria-checked="false"><span>HELL</span><i class="pips p4"></i></button>
+          </div>
+        </div>
+        <div class="setup-col mode-col">
+          <div class="picker-label">PLAYERS</div>
+          <div class="mode-picker" role="radiogroup" aria-label="Player mode">
+            <button class="mode-opt active" id="mode1P" data-players="1" role="radio" aria-checked="true">1P SOLO</button>
+            <button class="mode-opt" id="mode2P" data-players="2" role="radio" aria-checked="false">2P SPLIT</button>
+          </div>
+        </div>
+      </div>
       <button class="primary" id="start">Start race <b>»</b></button>
-      <div class="keystrip" aria-label="Driving controls">
+      <div class="keystrip" id="keystrip" aria-label="Driving controls">
         <span><kbd>WASD</kbd> Steer</span>
-        <span><kbd>SPACE</kbd> Drift Boost</span>
+        <span><kbd>SPACE</kbd> Drift</span>
         <span><kbd>SHIFT</kbd> Item</span>
-        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Theme</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Scene</span>
+        <span><kbd>Q</kbd><kbd>E</kbd> Diff</span>
+        <span><kbd>TAB</kbd> 1P/2P</span>
       </div>
       <div class="hint"><kbd>ENTER</kbd> TO START <span> / </span> <button id="how">How to play</button></div>
     </section>
     <div id="hud">
       <div class="timing">
-        <div class="place"><strong id="rank">8</strong><sup id="suffix">TH</sup><small>/ 8</small></div>
+        <div class="place"><span class="player-tag" id="p1Tag">P1</span><strong id="rank">8</strong><sup id="suffix">TH</sup><small>/ 8</small></div>
         <div class="lap"><i class="check"></i> LAP <b id="lap">1 / 3</b></div>
-        <time id="elapsed">00:00.00</time>
+        <div class="timing-meta"><time id="elapsed">00:00.00</time><span class="diff-chip" id="diffChip">NORMAL</span></div>
       </div>
-      <button id="item" aria-label="Use item"><span id="icon"><b>?</b></span><small id="itemName"></small><kbd>SHIFT</kbd></button>
+      <button id="item" aria-label="Use item"><span id="icon"><b>?</b></span><small id="itemName"></small><kbd id="itemKey">SHIFT</kbd></button>
       <div id="announce"><small id="above"></small><b id="word"></b><small id="below"></small></div>
       <div id="toast"></div>
       <canvas id="map" width="428" height="336" aria-label="Circuit map"></canvas>
@@ -64,11 +85,38 @@
         <small id="power"></small>
       </div>
     </div>
+    <div id="splitDivider" aria-hidden="true"></div>
+    <div id="hud2">
+      <div id="grade2"></div>
+      <div class="timing">
+        <div class="place"><span class="player-tag p2">P2</span><strong id="rank2">7</strong><sup id="suffix2">TH</sup><small>/ 8</small></div>
+        <div class="lap"><i class="check"></i> LAP <b id="lap2">1 / 3</b></div>
+        <div class="timing-meta"><time id="elapsed2">00:00.00</time></div>
+      </div>
+      <button id="item2" aria-label="Player 2 use item"><span id="icon2"><b>?</b></span><small id="itemName2"></small><kbd>/</kbd></button>
+      <div id="toast2"></div>
+      <div id="controlsBar2" aria-hidden="true">
+        <span><b>P2</b> <kbd>↑←↓→</kbd> STEER</span>
+        <i>•</i>
+        <span><kbd>R-SHIFT</kbd>/<kbd>NUM0</kbd> DRIFT</span>
+        <i>•</i>
+        <span><kbd>/</kbd> ITEM</span>
+      </div>
+      <div id="speed2">
+        <canvas id="tacho2" width="240" height="240" aria-label="Player 2 mechanical tachometer"></canvas>
+        <div class="speed-digital"><strong id="velocity2">000</strong> <b>KM/H</b></div>
+        <div class="meter"><div id="fill2"></div></div>
+        <small id="power2"></small>
+      </div>
+    </div>
     <section id="result" class="sheet">
       <div class="eyebrow"><i class="check"></i> <b id="resPlace">PORTO SOLE</b> <span> / </span> RESULTS</div>
       <div class="res-head">
         <h2 id="outcome"></h2>
-        <span id="rating" aria-label="Telemetry rating"></span>
+        <div class="res-badges">
+          <span id="resDiff" class="diff-chip">NORMAL</span>
+          <span id="rating" aria-label="Telemetry rating"></span>
+        </div>
       </div>
       <div id="total"></div>
       <div class="section-label">FINAL STANDINGS</div>
@@ -90,9 +138,9 @@
       <section>
         <h3 id="dialogTitle"></h3>
         <div class="controls">
-          <div><kbd>W A S D</kbd> <kbd>↑ ← ↓ →</kbd> Drive &amp; brake</div>
-          <div><kbd>SPACE</kbd> Hold in a turn, release to boost</div>
-          <div><kbd>SHIFT</kbd> Use pickup <kbd>M</kbd> Sound <kbd>ESC</kbd> Pause</div>
+          <div><b>P1</b> <kbd>W A S D</kbd> Drive &nbsp; <kbd>SPACE</kbd> Drift &nbsp; <kbd>L-SHIFT</kbd> Item</div>
+          <div><b>P2 (2P)</b> <kbd>↑ ← ↓ →</kbd> Drive &nbsp; <kbd>R-SHIFT</kbd> / <kbd>NUM0</kbd> Drift &nbsp; <kbd>/</kbd> Item</div>
+          <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Scene &nbsp; <kbd>Q</kbd><kbd>E</kbd> Difficulty &nbsp; <kbd>TAB</kbd> 1P/2P &nbsp; <kbd>M</kbd> Sound &nbsp; <kbd>ESC</kbd> Pause</div>
         </div>
         <div id="guide"></div>
         <p id="modalTip">Hit the gas on 1 for a launch boost. Cut across gold aprons to shave time off a lap.</p>

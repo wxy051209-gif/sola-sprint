@@ -137,6 +137,10 @@ function poseKart(model,c,frame,t,hero) {
     shield.material.opacity=.18;
     ring.rotation.y=.18*Math.sin(t*6);
     ring.material.color.set('#00F0FF');
+    if(model.tailStreak) {
+      model.tailStreak.visible=!c.finish && c.v>4;
+      model.tailStreak.scale.y=.55+Math.min(1.4,c.v/24);
+    }
     if(model.lock) {
       model.lock.visible=!c.finish && c.magnet>0;
       if(model.lock.visible) {
@@ -323,6 +327,27 @@ function createMidnightKart(livery,hero) {
   underGlow.position.set(0,.055,.15);
   rig.add(underGlow);
 
+  // Speed-scaled wet-road trailing tail-light reflection streak behind every Midnight kart
+  const streakTex=graphic(128,256,(ctx,w,h)=>{
+    const grad=ctx.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0,hero?'rgba(204,255,0,0.44)':'rgba(255,42,109,0.52)');
+    grad.addColorStop(.45,hero?'rgba(0,240,255,0.22)':'rgba(255,42,109,0.22)');
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation='destination-in';
+    const xg=ctx.createLinearGradient(0,0,w,0);
+    xg.addColorStop(0,'rgba(0,0,0,0)');xg.addColorStop(.3,'rgba(0,0,0,1)');
+    xg.addColorStop(.7,'rgba(0,0,0,1)');xg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=xg;ctx.fillRect(0,0,w,h);
+  });
+  const tailStreak=new THREE.Mesh(
+    new THREE.PlaneGeometry(2.3,6.8),
+    new THREE.MeshBasicMaterial({map:streakTex,transparent:true,opacity:.62,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})
+  );
+  tailStreak.rotation.x=-PI/2;
+  tailStreak.position.set(0,.06,5.1);
+  rig.add(tailStreak);
+
   // Twin frosty-white headlight cones cutting through the midnight gloom (soft feathered edges)
   const beamTex=graphic(128,256,(ctx,w,h)=>{
     const grad=ctx.createLinearGradient(0,h,0,0);
@@ -404,7 +429,7 @@ function createMidnightKart(livery,hero) {
     fire.tube(k*.46,0,.15,.052,.108,.30,frost,8,PI/2);
   }
   const jets=fire.mesh(poster,false);jets.position.set(0,.28,1.78);rig.add(jets);
-  return {base,rig,cap,wheels,ribbon,jets,shield,ring,lock,night:true};
+  return {base,rig,cap,wheels,ribbon,jets,shield,ring,lock,tailStreak,night:true};
 }
 
 // 1970s European Grand Prix vintage cigar-shaped racer with thick charcoal ink outlines,

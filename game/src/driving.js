@@ -1,13 +1,23 @@
 'use strict';
 
-function makeRacer(livery,id) {
+const DIFFICULTY = {
+  easy:   { label: 'EASY',   pace: .885, rubberLo: -.09, rubberHi: .02, decMul: 1.25, waitMul: 1.4  },
+  normal: { label: 'NORMAL', pace: .956, rubberLo: -.07, rubberHi: .07, decMul: 1,    waitMul: 1    },
+  hard:   { label: 'HARD',   pace: 1.008, rubberLo: -.04, rubberHi: .10, decMul: .85,  waitMul: .78  },
+  hell:   { label: 'HELL',   pace: 1.052, rubberLo: -.02, rubberHi: .13, decMul: .72,  waitMul: .62  }
+};
+const DifficultyOrder = ['easy', 'normal', 'hard', 'hell'];
+
+function makeRacer(livery,id,players=1) {
   // Player starts on row four, just to the inside of the centre line.
-  const slot = id===0 ? 7 : id-1;
+  // In 2P mode, P1 takes slot 7 (row 4 right) and P2 takes slot 6 (row 4 left).
+  const slot = players===2 ? (id===0 ? 7 : id===1 ? 6 : id-2) : (id===0 ? 7 : id-1);
   return {id,livery, s:-4.6-Math.floor(slot/2)*6.25-(slot%2)*1.3,
     d:(slot%2?1:-1)*2.65, v:0, steer:0, angle:0, drift:0, slide:0, charge:0,
     boost:0,shield:0,magnet:0,spin:0,safe:0,bump:0,kick:0,item:-1,wait:0,
     rank:slot+1,finish:0,splits:[],last:0,lap:1,launch:0,wall:0,skid:0,
-    lane:0,decision:0,pace:1,started:false,pickupFlash:0,pickupBurst:0};
+    lane:0,decision:0,pace:1,started:false,pickupFlash:0,pickupBurst:0,
+    note:'',notice:0,flash:0};
 }
 
 function releaseDrift(race,c) {
@@ -109,17 +119,19 @@ function resolveContact(race,a,b) {
   leader.v+=impact*.19;
   a.kick=-dir*3.2; b.kick=dir*3.2;
   a.bump=b.bump=.38;
-  race.signal(!a.id?a:b,'tap');
+  if(race.isHuman ? race.isHuman(a) : !a.id) race.signal(a,'tap');
+  else if(race.isHuman ? race.isHuman(b) : !b.id) race.signal(b,'tap');
 }
 
 // Opponents anticipate bends and change their line for other cars and hazards.
-// Catch-up changes the throttle ceiling by at most 7%, never coordinates.
+// Difficulty adjusts AI pace, rubber-banding ceiling, and decision cadence only.
 function rivalInput(race,c,dt) {
-  const {track,cars,player}=race;
+  const {track,cars,player,player2}=race;
+  const diff=(typeof DIFFICULTY!=='undefined' && DIFFICULTY[race.difficulty]) || DIFFICULTY.normal;
   const bend=track.bend(c.s), upcoming=track.bend(c.s+13);
   c.decision-=dt;
   if(c.decision<=0) {
-    c.decision=.21+race.random()*.17;
+    c.decision=(.21+race.random()*.17)*diff.decMul;
     const preferred=Math.sin(c.id*32+c.s*.019)*2.75+upcoming*59;
     let cost=Infinity;
     for(const lane of [-5.1,-2.55,0,2.55,5.1]) {
@@ -136,7 +148,8 @@ function rivalInput(race,c,dt) {
     }
   }
   const load=Math.abs(upcoming)*.32+Math.abs(bend)*.68;
-  c.pace=.956-.012*c.id+clamp((player.s-c.s)*.00096,-.07,.07)-load*2.35;
+  const leadS=player2 ? Math.max(player.s,player2.s) : player.s;
+  c.pace=diff.pace-.012*c.id+clamp((leadS-c.s)*.00096,diff.rubberLo,diff.rubberHi)-load*2.35;
   if(!c.started && race.time>.1+c.id*.055) c.started=true;
   const wish=clamp((c.lane-c.d)*.065,-.25,.25);
   const turn=(.56*bend+(wish*3.8+(wish-c.angle)*3)/Math.max(c.v,12))/.033;

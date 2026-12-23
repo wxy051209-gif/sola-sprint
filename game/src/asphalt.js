@@ -59,7 +59,7 @@ function buildCircuit(scene,track) {
       const d=offset+clamp(track.bend(s)*84,-3,3),e=offset+clamp(track.bend(t)*84,-3,3);
       strip(rubber,s,t,d-.12,d+.12,.012,'#42362e',e-.12,e+.12);
     }
-    scene.add(rubber.mesh(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.115,depthWrite:false,side:THREE.DoubleSide}),false));
+    scene.add(rubber.mesh(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}),false));
   }
   for(let i=0;i<8;i++) {
     const s=-4.6-Math.floor(i/2)*6.25-i%2*1.3, x=i%2?2.65:-2.65;

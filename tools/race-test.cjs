@@ -17,9 +17,9 @@ const { Solar, Midnight, Riso, Circuit, Race } = vm.runInContext('({ Solar, Midn
 const DT = 1 / 120;
 const IDLE = { gas: false, brake: false, turn: 0, drift: false };
 
-function makeRace(theme = Solar) {
+function makeRace(theme = Solar, opts = {}) {
   const sounds = [];
-  const race = new Race(new Circuit(theme), s => sounds.push(s));
+  const race = new Race(new Circuit(theme), s => sounds.push(s), opts);
   return { race, sounds };
 }
 
@@ -419,4 +419,93 @@ test('three-lap-race-from-the-grid', () => {
   assert.equal(race.traps.length, 0);
   assert.equal(race.time, 0);
 });
-console.log('ALL 13 TESTS PASSED');
+
+// 14. Four-tier AI difficulty changes AI pace only; player physics stay identical.
+test('difficulty-tiers-ai-pace-and-player-physics-invariance', () => {
+  const aiProgress = {};
+  const playerSnap = {};
+  for (const diff of ['easy', 'normal', 'hard', 'hell']) {
+    const { race } = makeRace(Riso, { difficulty: diff });
+    assert.equal(race.difficulty, diff);
+    go(race);
+    // Drive player forward on a clean straight with identical inputs and no collisions
+    race.boxes = [];
+    race.pads = [];
+    const p = race.player;
+    p.s = 120; p.d = 0; p.v = 0; p.angle = 0;
+    race.cars.forEach((c, idx) => { if (idx) { c.s = 250 + idx * 14; c.d = (idx % 2 ? 1 : -1) * 2.4; } });
+    for (let i = 0; i < 6 / DT; i++) {
+      race.step({ gas: true, brake: false, turn: 0, drift: false }, DT);
+    }
+    playerSnap[diff] = { s: p.s, v: p.v, d: p.d };
+    const ai = race.cars.filter(c => c.id > 0);
+    aiProgress[diff] = ai.reduce((sum, c) => sum + c.s, 0) / ai.length;
+  }
+  assert.ok(aiProgress.easy < aiProgress.normal, `expected easy (${aiProgress.easy}) < normal (${aiProgress.normal})`);
+  assert.ok(aiProgress.normal < aiProgress.hard, `expected normal (${aiProgress.normal}) < hard (${aiProgress.hard})`);
+  assert.ok(aiProgress.hard < aiProgress.hell, `expected hard (${aiProgress.hard}) < hell (${aiProgress.hell})`);
+  // Player handling & acceleration must be bit-for-bit invariant across all difficulties
+  for (const diff of ['easy', 'hard', 'hell']) {
+    assert.equal(playerSnap[diff].s, playerSnap.normal.s, `player s changed under ${diff}`);
+    assert.equal(playerSnap[diff].v, playerSnap.normal.v, `player v changed under ${diff}`);
+  }
+});
+
+// 15. Local 2P split-screen mode: side-by-side grid, independent steering/pickup/use/finish.
+test('two-player-mode-independent-controls-pickup-and-finish', () => {
+  const { race } = makeRace(Solar, { players: 2, difficulty: 'hard' });
+  assert.equal(race.players, 2);
+  assert.ok(race.player && race.player2);
+  assert.equal(race.player.livery[0], 'P1');
+  assert.equal(race.player2.livery[0], 'P2');
+  // All 8 karts must occupy distinct starting grid slots
+  const slots = new Set(race.cars.map(c => `${c.s.toFixed(2)},${c.d.toFixed(2)}`));
+  assert.equal(slots.size, 8, 'all 8 karts must have distinct grid positions in 2P');
+
+  race.start();
+  const cdTicks = Math.ceil(race.count / DT) + 1;
+  for (let i = 0; i < cdTicks; i++) {
+    race.step(IDLE, DT, IDLE);
+  }
+  assert.equal(race.phase, 'race');
+
+  // P1 holds gas only, P2 stays idle -> P1 pulls far ahead while P2 stays back
+  const p1 = race.player, p2 = race.player2;
+  const p1Start = p1.s, p2Start = p2.s;
+  for (let i = 0; i < 120; i++) {
+    race.step({ gas: true, brake: false, turn: 0, drift: false }, DT, IDLE);
+  }
+  assert.ok(p1.s > p1Start + 5, 'P1 should accelerate on P1 input');
+  assert.ok(Math.abs(p2.s - p2Start) < 0.05, 'P2 should stay idle when P2 input is idle');
+
+  // Both P1 and P2 can claim the same crate independently on lap 1 and activate items
+  const box = race.boxes[2];
+  p1.item = -1; p2.item = -1;
+  p1.s = box.s - 2.4; p1.d = box.d; p1.v = 24; p1.angle = 0;
+  p2.s = box.s - 2.4; p2.d = box.d; p2.v = 24; p2.angle = 0;
+  race.cars.forEach((c, idx) => { if (idx >= 2) c.s = -300; });
+  for (let i = 0; i < 30 && (p1.item === -1 || p2.item === -1); i++) {
+    p1.d = box.d; p2.d = box.d;
+    race.step({ gas: true, brake: false, turn: 0, drift: false }, DT, { gas: true, brake: false, turn: 0, drift: false });
+  }
+  assert.ok(p1.item >= 0, 'P1 should acquire an item');
+  assert.ok(p2.item >= 0, 'P2 should acquire an item independently');
+  race.use(p1);
+  race.use(p2);
+  assert.equal(p1.item, -1);
+  assert.equal(p2.item, -1);
+
+  // Finishing both P1 and P2 settles finalOrder & transitions to results
+  const L = race.track.length;
+  p1.lap = Solar.laps; p1.s = Solar.laps * L - 1; p1.v = 28; p1.d = -2; p1.angle = 0;
+  p2.lap = Solar.laps; p2.s = Solar.laps * L - 1; p2.v = 28; p2.d = 2; p2.angle = 0;
+  for (let i = 0; i < 30; i++) {
+    race.step({ gas: true, brake: false, turn: 0, drift: false }, DT, { gas: true, brake: false, turn: 0, drift: false });
+  }
+  assert.equal(race.phase, 'finish');
+  for (let i = 0; i < Math.ceil(2.5 / DT); i++) race.step(IDLE, DT, IDLE);
+  assert.equal(race.phase, 'results');
+  assert.equal(race.finalOrder.length, 8);
+});
+
+console.log('ALL 15 TESTS PASSED');

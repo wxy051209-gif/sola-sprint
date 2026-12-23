@@ -38,8 +38,17 @@ class ChaseView {
     this.sun=sun;
     const makeKart=theme.night?createMidnightKart:theme.riso?createRisoKart:createKart;
     this.models=theme.drivers.map((livery,i)=>{
-      const model=makeKart(livery,!i);
+      const model=makeKart(livery,!i || (race.players===2 && i===1));
       scene.add(model.base); return model;
+    });
+    this.badgeTextures=createItemBadgeTextures(theme);
+    this.badges=race.cars.map(()=>{
+      const mat=new THREE.SpriteMaterial({map:this.badgeTextures[0],transparent:true,depthTest:true,depthWrite:false});
+      const sp=new THREE.Sprite(mat);
+      sp.visible=false;
+      sp.renderOrder=10;
+      scene.add(sp);
+      return sp;
     });
     const makeCrate=theme.night?midnightPickupCrate:theme.riso?risoPickupCrate:pickupCrate;
     this.crates=race.boxes.map((box,i)=>{
@@ -51,6 +60,7 @@ class ChaseView {
     this.fx=new Effects(scene,theme);
     this.clock=0;
     this.zoom=0;
+    this.zoom2=0;
     this.scale=1;
     this.onResize=()=>this.resize();
     this.resize();
@@ -60,6 +70,8 @@ class ChaseView {
     window.removeEventListener('resize',this.onResize);
     if(this.sun?.shadow?.dispose) this.sun.shadow.dispose();
     if(this.fx?.dispose) this.fx.dispose();
+    const badgeSet=new Set(this.badgeTextures||[]);
+    for(const tex of badgeSet) tex.dispose();
     this.scene.traverse(o=>{
       if(o.isInstancedMesh && typeof o.dispose==='function') o.dispose();
       if(o.geometry) o.geometry.dispose();
@@ -67,7 +79,7 @@ class ChaseView {
         const mats=Array.isArray(o.material)?o.material:[o.material];
         for(const m of mats) {
           if(m!==enamel && m!==poster) {
-            if(m.map) m.map.dispose();
+            if(m.map && !badgeSet.has(m.map)) m.map.dispose();
             m.dispose();
           }
         }
@@ -88,32 +100,52 @@ class ChaseView {
     const res=Math.min(devicePixelRatio,1920/innerWidth,1200/innerHeight)*this.scale;
     this.renderer.setSize(Math.round(innerWidth*res),Math.round(innerHeight*res),false);
   }
-  draw(dt) {
-    const {race,camera,models}=this;
-    const {player:c,phase,theme,track}=race;
-    const menu=phase==='menu',end=phase==='results', grid=phase==='countdown';
-    const t=this.clock+=dt;
-    const gateLabel=phase==='menu'||phase==='countdown'?'START':'FINISH';
-    if(this.gateLabel!==gateLabel) {
-      this.gateLabel=gateLabel;
-      for(const key of Object.keys(this.gateBoards)) this.gateBoards[key].visible=key===gateLabel;
+  updateBadges(camPos,t,menu,end,activeCar) {
+    const {race,models,badges,badgeTextures}=this;
+    for(const car of race.cars) {
+      const sp=badges[car.id], m=models[car.id];
+      if(menu || end || car.finish || car.item<0 || !m.base.visible) {
+        sp.visible=false; continue;
+      }
+      const dist=m.base.position.distanceTo(camPos);
+      if(dist>88) {sp.visible=false; continue;}
+      const tex=badgeTextures[car.item];
+      if(sp.material.map!==tex) {sp.material.map=tex; sp.material.needsUpdate=true;}
+      const self=car===activeCar;
+      const pop=car.pickupFlash>.54 ? 1+.24*Math.sin(((.72-car.pickupFlash)/.18)*PI) : 1;
+      sp.position.copy(m.base.position);
+      sp.position.y+=(self?2.48:2.30)+Math.sin(t*4.5+car.id)*.065;
+      if(self) {
+        const s=.72*pop;
+        sp.scale.set(s,s,1);
+        sp.material.opacity=.86;
+      } else {
+        const s=clamp(.82+dist*.031,1.0,2.45)*pop;
+        sp.scale.set(s,s,1);
+        sp.material.opacity=dist>65?clamp(1-(dist-65)/23,0,.96):.96;
+      }
+      sp.visible=true;
     }
+  }
+  renderViewport(c,zoomProp,vx,vy,vw,vh,t,dt,menu,end,grid) {
+    const {race,camera,models}=this;
+    const {theme,track}=race;
     const p=track.sample(c.s,c.d);
     for(const car of race.cars) {
       const m=models[car.id];
       const gap=track.gap(c.s,car.s);
-      // A rear kart can be physically valid while still projecting over the
-      // player's silhouette. Keep a little breathing room in the chase view.
-      m.base.visible=!car.id || (grid
+      m.base.visible=car===c || (grid
         ? !car.finish
         : (!(end||menu||car.finish) && gap>-80 && gap<182));
-      if(m.base.visible) poseKart(m,car,track.sample(car.s,car.d),t,!car.id);
+      if(m.base.visible) poseKart(m,car,track.sample(car.s,car.d),t,car===race.player||car===race.player2);
     }
     const cfg=theme.camera;
-    this.zoom=approach(this.zoom,c.boost||c.magnet?1:0,6.8,dt);
+    this[zoomProp]=approach(this[zoomProp],c.boost||c.magnet?1:0,6.8,dt);
+    const zoom=this[zoomProp];
+    camera.aspect=vw/Math.max(1,vh);
     const narrow=Math.max(0,1.56-camera.aspect);
-    camera.fov=cfg.fov+this.zoom*cfg.boostFov+narrow*17;
-    camera.setViewOffset(innerWidth,innerHeight,0,0,innerWidth,innerHeight);
+    camera.fov=cfg.fov+zoom*cfg.boostFov+narrow*17;
+    camera.setViewOffset(vw,vh,0,0,vw,vh);
     let focus;
     if(menu || end) {
       const center=menu?track.sample(.075*track.length,-.3):p;
@@ -128,18 +160,19 @@ class ChaseView {
       camera.position.copy(car.base.position).add(pos);
       focus=car.base.position.clone().add(new Vec(0,1,0));
       camera.fov=42+narrow*18;
-      camera.setViewOffset(innerWidth,innerHeight,innerWidth*(menu?-.193:.198),-innerHeight*.057,innerWidth,innerHeight);
+      camera.setViewOffset(vw,vh,vw*(menu?-.193:.198),-vh*.057,vw,vh);
     } else {
       const start=grid?1:Math.max(0,1-race.time*.7);
-      const back=cfg.distance+start*1.35+this.zoom*.55;
+      const back=cfg.distance+start*1.35+zoom*.55;
       const yaw=p.h+.20*c.angle;
       const side=-c.slide*.68-start*c.d*.4;
       camera.position.set(p.x-Math.sin(yaw)*back+Math.cos(yaw)*side,
         p.y+cfg.height+start*1.22-p.grade*back,p.z+Math.cos(yaw)*back+Math.sin(yaw)*side);
       const ahead=track.sample(c.s+9.8,c.d*.73);
       focus=new Vec(ahead.x,ahead.y+1.02+start*.23,ahead.z);
-      camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*(.089-.055*start),innerWidth,innerHeight);
+      camera.setViewOffset(vw,vh,0,vh*(.089-.055*start),vw,vh);
     }
+    camera.updateProjectionMatrix();
     camera.lookAt(focus);
     camera.rotateZ(-.024*c.slide-.012*c.steer);
     this.sky.position.copy(camera.position);
@@ -147,7 +180,7 @@ class ChaseView {
       const o=race.boxes[i],m=this.crates[i];
       const gap=track.gap(c.s,o.s);
       const boxLap=Math.max(1,Math.floor((c.s+gap)/track.length)+1);
-      m.visible=!menu && o.claims[0]!==boxLap && gap>-3 && gap<144;
+      m.visible=!menu && o.claims[c.id]!==boxLap && gap>-3 && gap<144;
       if(!m.visible)continue;
       m.children[0].position.y=1.27+.14*Math.sin(t*3+i*1.7);
       m.children[0].rotation.set(.08,Math.sin(t*2+i*.45)*.57,.14*Math.cos(t*2+i));
@@ -155,6 +188,25 @@ class ChaseView {
         m.children[2].position.copy(m.children[0].position);
         m.children[2].rotation.copy(m.children[0].rotation);
       }
+    }
+    this.updateBadges(camera.position,t,menu,end,c);
+    if(this.low) for(const b of this.blocks) {
+      const {center,radius}=b.geometry.boundingSphere;
+      b.visible=center.distanceTo(camera.position)-radius<140;
+    }
+    this.renderer.setViewport(vx,vy,vw,vh);
+    if(this.renderer.getScissorTest()) this.renderer.setScissor(vx,vy,vw,vh);
+    this.renderer.render(this.scene,camera);
+  }
+  draw(dt) {
+    const {race,models}=this;
+    const {player:c,player2:c2,phase,theme,track}=race;
+    const menu=phase==='menu',end=phase==='results', grid=phase==='countdown';
+    const t=this.clock+=dt;
+    const gateLabel=phase==='menu'||phase==='countdown'?'START':'FINISH';
+    if(this.gateLabel!==gateLabel) {
+      this.gateLabel=gateLabel;
+      for(const key of Object.keys(this.gateBoards)) this.gateBoards[key].visible=key===gateLabel;
     }
     for(let i=0;i<Math.max(this.hazards.length,race.traps.length);i++) {
       const trap=race.traps[i];
@@ -178,11 +230,21 @@ class ChaseView {
           race.count<3-Math.floor(i/2)?'#ff4925':'#392e39');
       }
     });
-    this.fx.update(dt,c,models[0],phase);
-    if(this.low) for(const b of this.blocks) {
-      const {center,radius}=b.geometry.boundingSphere;
-      b.visible=center.distanceTo(camera.position)-radius<140;
+    // Ensure human kart poses are current before spawning exhaust/sparks
+    poseKart(models[0],c,track.sample(c.s,c.d),t,true);
+    if(c2) poseKart(models[1],c2,track.sample(c2.s,c2.d),t,true);
+    this.fx.update(dt,c2?[[c,models[0]],[c2,models[1]]]:[[c,models[0]]],phase);
+    const size=this.renderer.getSize(new THREE.Vector2());
+    const W=size.x, H=size.y;
+    if(c2 && !menu && !end) {
+      const half=Math.floor(H/2);
+      this.renderer.setScissorTest(true);
+      this.renderViewport(c,'zoom',0,half,W,H-half,t,dt,menu,end,grid);
+      this.renderViewport(c2,'zoom2',0,0,W,half,t,dt,menu,end,grid);
+      this.renderer.setScissorTest(false);
+    } else {
+      this.renderer.setScissorTest(false);
+      this.renderViewport(c,'zoom',0,0,W,H,t,dt,menu,end,grid);
     }
-    this.renderer.render(this.scene,camera);
   }
 }

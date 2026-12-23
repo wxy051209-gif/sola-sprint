@@ -1,18 +1,26 @@
 'use strict';
 const Themes={solar:Solar,midnight:Midnight,riso:Riso};
 const ThemeOrder=['solar','midnight','riso'];
-const initialKey=(()=>{
-  try {
-    const q=new URLSearchParams(location.search).get('theme');
-    if(q && Object.hasOwn(Themes,q)) return q;
-  } catch {}
-  return 'solar';
+const queryParams=(()=>{
+  try { return new URLSearchParams(location.search); }
+  catch { return new URLSearchParams(); }
 })();
+const initialKey=(()=>{
+  const q=queryParams.get('theme');
+  return q && Object.hasOwn(Themes,q) ? q : 'solar';
+})();
+const initialDiff=(()=>{
+  const q=queryParams.get('difficulty');
+  return q && Object.hasOwn(DIFFICULTY,q) ? q : 'normal';
+})();
+const initialPlayers=queryParams.get('players')==='2'?2:1;
 
 const audio=new MotorAudio(el('music'));
 let activeThemeKey=initialKey;
+let activeDifficulty=initialDiff;
+let activePlayers=initialPlayers;
 let circuit=new Circuit(Themes[activeThemeKey]);
-let race=new Race(circuit,event=>audio.event(event));
+let race=new Race(circuit,event=>audio.event(event),{difficulty:activeDifficulty,players:activePlayers});
 let view=new ChaseView(el('world'),race);
 const hud=new RaceHUD(race);
 audio.setTheme(race.theme);
@@ -21,28 +29,49 @@ const keys=new Set();
 let paused=false,prev=0,bank=0,frameCost=0,frameCount=0;
 const step=1/120;
 
-function selectTheme(key) {
-  document.activeElement?.blur();
-  if(!Object.hasOwn(Themes,key) || (key===activeThemeKey && race.phase==='menu')) return;
-  activeThemeKey=key;
+function rebuildSession(key,fromUser=false) {
   const renderer=view.renderer;
   const low=view.low;
   view.dispose();
   circuit=new Circuit(Themes[key]);
-  race=new Race(circuit,event=>audio.event(event));
+  race=new Race(circuit,event=>audio.event(event),{difficulty:activeDifficulty,players:activePlayers});
   view=new ChaseView(el('world'),race,renderer);
   if(low) view.simplify();
   hud.applyTheme(race);
   audio.setTheme(race.theme);
+  if(fromUser && !audio.muted) audio.unlock();
   document.body.dataset.phase='menu';
   paused=false;bank=0;keys.clear();
+}
+
+function selectTheme(key,fromUser=false) {
+  document.activeElement?.blur();
+  if(!Object.hasOwn(Themes,key) || (key===activeThemeKey && race.phase==='menu')) return;
+  activeThemeKey=key;
+  rebuildSession(key,fromUser);
+}
+
+function selectDifficulty(diff) {
+  document.activeElement?.blur();
+  if(!Object.hasOwn(DIFFICULTY,diff) || diff===activeDifficulty) return;
+  activeDifficulty=diff;
+  race.difficulty=diff;
+  hud.syncMeta();
+}
+
+function selectPlayers(n) {
+  document.activeElement?.blur();
+  const count=n===2?2:1;
+  if(count===activePlayers) return;
+  activePlayers=count;
+  rebuildSession(activeThemeKey,false);
 }
 
 function startRace() {
   document.activeElement?.blur();
   audio.paused=false;
   audio.unlock();
-  audio.music.currentTime=0;
+  if(activeThemeKey==='solar') audio.music.currentTime=0;
   el('modal').hidden=true;
   paused=false;bank=0;
   keys.clear();
@@ -64,7 +93,6 @@ function pauseRace(show) {
 function home() {
   race.reset();
   pauseRace(false);
-  audio.music.pause();
 }
 function toggleMute() {
   audio.muted=!audio.muted;
@@ -78,11 +106,19 @@ el('mute').onclick=toggleMute;
 el('pause').onclick=el('how').onclick=()=>pauseRace(true);
 el('resume').onclick=()=>pauseRace(false);
 el('item').onclick=()=>{if(!paused)race.use(race.player);};
-el('pickSolar').onclick=()=>selectTheme('solar');
-el('pickMidnight').onclick=()=>selectTheme('midnight');
-el('pickRiso').onclick=()=>selectTheme('riso');
+if(el('item2')) el('item2').onclick=()=>{if(!paused && race.player2)race.use(race.player2);};
+el('pickSolar').onclick=()=>selectTheme('solar',true);
+el('pickMidnight').onclick=()=>selectTheme('midnight',true);
+el('pickRiso').onclick=()=>selectTheme('riso',true);
+for(const btn of document.querySelectorAll('.diff-opt')) btn.onclick=()=>selectDifficulty(btn.dataset.diff);
+for(const btn of document.querySelectorAll('.mode-opt')) btn.onclick=()=>selectPlayers(Number(btn.dataset.players));
 
-const controls=new Set(['ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyW','KeyS','KeyD','Space','Enter','Escape','KeyM','ShiftLeft','ShiftRight','Digit1','Digit2','Digit3']);
+const controls=new Set([
+  'ArrowLeft','ArrowUp','ArrowDown','ArrowRight',
+  'KeyA','KeyW','KeyS','KeyD','KeyQ','KeyE','Tab',
+  'Space','Enter','NumpadEnter','Numpad0','Slash',
+  'Escape','KeyM','ShiftLeft','ShiftRight','Digit1','Digit2','Digit3'
+]);
 addEventListener('keydown',e=>{
   if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Enter' && document.activeElement?.tagName==='BUTTON' && document.activeElement.matches(':focus-visible'))return;
@@ -91,26 +127,41 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyM')return toggleMute();
   if(e.code==='Escape')return pauseRace(!paused);
   if(race.phase==='menu' && !paused) {
-    if(e.code==='Digit1') return selectTheme('solar');
-    if(e.code==='Digit2') return selectTheme('midnight');
-    if(e.code==='Digit3') return selectTheme('riso');
+    if(e.code==='Digit1') return selectTheme('solar',true);
+    if(e.code==='Digit2') return selectTheme('midnight',true);
+    if(e.code==='Digit3') return selectTheme('riso',true);
     if(e.code==='ArrowLeft'||e.code==='KeyA') {
       const i=(ThemeOrder.indexOf(activeThemeKey)+ThemeOrder.length-1)%ThemeOrder.length;
-      return selectTheme(ThemeOrder[i]);
+      return selectTheme(ThemeOrder[i],true);
     }
     if(e.code==='ArrowRight'||e.code==='KeyD') {
       const i=(ThemeOrder.indexOf(activeThemeKey)+1)%ThemeOrder.length;
-      return selectTheme(ThemeOrder[i]);
+      return selectTheme(ThemeOrder[i],true);
     }
+    if(e.code==='KeyQ') {
+      const i=(DifficultyOrder.indexOf(activeDifficulty)+DifficultyOrder.length-1)%DifficultyOrder.length;
+      return selectDifficulty(DifficultyOrder[i]);
+    }
+    if(e.code==='KeyE') {
+      const i=(DifficultyOrder.indexOf(activeDifficulty)+1)%DifficultyOrder.length;
+      return selectDifficulty(DifficultyOrder[i]);
+    }
+    if(e.code==='Tab') return selectPlayers(activePlayers===1?2:1);
   }
   if(e.code==='Enter') {
     if(paused)return pauseRace(false);
-    if(race.phase==='menu'||race.phase==='results')startRace();
+    if(race.phase==='menu'||race.phase==='results') return startRace();
+    if(race.phase==='race' && race.player2) return race.use(race.player2);
     return;
   }
   if(paused)return;
   keys.add(e.code);
-  if(e.code.startsWith('Shift'))race.use(race.player);
+  if(activePlayers===2) {
+    if(e.code==='ShiftLeft') race.use(race.player);
+    else if(e.code==='Slash'||e.code==='NumpadEnter') race.use(race.player2);
+  } else {
+    if(e.code.startsWith('Shift')) race.use(race.player);
+  }
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 function loseFocus() {
@@ -120,9 +171,19 @@ function loseFocus() {
 addEventListener('blur',loseFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus();prev=0;});
 function readControls() {
+  if(activePlayers===2) {
+    return {gas:keys.has('KeyW'),brake:keys.has('KeyS'),
+      turn:Number(keys.has('KeyD'))-Number(keys.has('KeyA')),drift:keys.has('Space')};
+  }
   const held=(a,b)=>keys.has(a)||keys.has(b);
   return {gas:held('KeyW','ArrowUp'),brake:held('KeyS','ArrowDown'),
     turn:Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft')),drift:keys.has('Space')};
+}
+function readControls2() {
+  if(activePlayers!==2) return null;
+  return {gas:keys.has('ArrowUp'),brake:keys.has('ArrowDown'),
+    turn:Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),
+    drift:keys.has('ShiftRight')||keys.has('Numpad0')};
 }
 function animate(now) {
   const elapsed=prev?Math.max(0,(now-prev)/1000):0;
@@ -131,7 +192,8 @@ function animate(now) {
     const dt=Math.min(.25,elapsed);
     bank+=dt;
     const input=readControls();
-    while(bank+1e-10>=step) {race.step(input,step);bank-=step;}
+    const input2=readControls2();
+    while(bank+1e-10>=step) {race.step(input,step,input2);bank-=step;}
     if(elapsed>0 && !document.hidden) {
       frameCost+=elapsed;
       frameCount++;
