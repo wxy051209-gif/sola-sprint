@@ -1,6 +1,8 @@
 'use strict';
 // Porto Sole. Horizontal coordinates are metres, middle coordinate is altitude.
 const Solar = {
+  id: 'solar', night: false, eyebrow: 'PORTO SOLE', series: 'GRAND PRIX',
+  heroTitle: ['SOLA', 'SPRINT'], label: 'Solar',
   title: 'Porto Sole', storageKey:'sola.porto.pb', iconSuffix:'-solar.svg', laps: 3, halfWidth: 7.4,
   path: [
     [124,17,44], [124,17,0], [120,16,-38], [96,13,-75],

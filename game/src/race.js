@@ -42,36 +42,52 @@ class Race {
     if(which===3) c.magnet=this.ahead(c)?3.25:1.55;
     this.signal(c,which===0?'burst':'use',this.theme.items[which].name.toUpperCase());
   }
-  collect(c,dt) {
+  collect(c,dt,oldS=c.s) {
     const dist=s=>Math.abs(this.track.gap(c.s,s));
-    if(c.item===-1 && !c.spin) for(const box of this.boxes) {
-      if(box.claims[c.id]===c.lap || dist(box.s)>1.9 ||
-        Math.abs(c.d-box.d)>2.35) continue;
-      const pool=c.rank<3?[1,2,2,0,1]:c.rank>=6?[3,0,3,1,0,2]:[0,1,2,3];
-      c.item=pool[Math.floor(this.random()*pool.length)];
-      c.wait=.8+this.random()*2.2;
-      c.pickupFlash=.72;
-      c.pickupBurst++;
-      box.claims[c.id]=c.lap;
-      box.timer=.72;
-      box.owner=c.id;
-      this.signal(c,'pickup',this.theme.items[c.item].name.toUpperCase());
-      break;
+    const crossed=(s,margin)=>{
+      if(dist(s)<=margin) return true;
+      const move=c.s-oldS;
+      if(move<=0) return false;
+      const before=this.track.gap(oldS,s);
+      return before>=-margin && before<=move+margin;
+    };
+    if(c.item===-1 && !c.spin) {
+      let chosen=null, bestLat=Infinity, bestLon=Infinity;
+      for(const box of this.boxes) {
+        if(box.claims[c.id]===c.lap || !crossed(box.s,1.9)) continue;
+        const lat=Math.abs(c.d-box.d);
+        if(lat>2.35) continue;
+        const lon=dist(box.s);
+        if(lat<bestLat || (lat===bestLat && lon<bestLon)) {
+          chosen=box; bestLat=lat; bestLon=lon;
+        }
+      }
+      if(chosen) {
+        const pool=c.rank<3?[1,2,2,0,1]:c.rank>=6?[3,0,3,1,0,2]:[0,1,2,3];
+        c.item=pool[Math.floor(this.random()*pool.length)];
+        c.wait=.8+this.random()*2.2;
+        c.pickupFlash=.72;
+        c.pickupBurst++;
+        chosen.claims[c.id]=c.lap;
+        chosen.timer=.72;
+        chosen.owner=c.id;
+        this.signal(c,'pickup',this.theme.items[c.item].name.toUpperCase());
+      }
     }
     for(const pad of this.pads) {
-      if(dist(pad.s)<2.3 && Math.abs(c.d-pad.d)<2.05 && c.boost<.65 && !c.spin) {
+      if(crossed(pad.s,2.3) && Math.abs(c.d-pad.d)<2.05 && c.boost<.65 && !c.spin) {
         c.boost=1.02;
         this.signal(c,'burst','SLIPSTREAM');
       }
     }
     if(!c.safe) for(const trap of this.traps) {
-      if(trap.life<=0 || trap.owner===c.id || dist(trap.s)>1.72 || Math.abs(c.d-trap.d)>2) continue;
+      if(trap.life<=0 || trap.owner===c.id || !crossed(trap.s,1.72) || Math.abs(c.d-trap.d)>2) continue;
       trap.life=0;
       c.safe=1.6;
       if(c.shield) {c.shield=0;this.signal(c,'use','BLOCKED');}
       else {
         c.v*=.56; c.spin=.59; c.charge=c.drift=c.boost=c.magnet=0;
-        this.signal(c,'hit','SAND TRAP');
+        this.signal(c,'hit',this.theme.items[2].name.toUpperCase());
       }
       break;
     }
@@ -127,7 +143,7 @@ class Race {
       const old=c.s;
       const keys=c.id?rivalInput(this,c,dt):input;
       drive(this,c,keys,dt);
-      this.collect(c,dt);
+      this.collect(c,dt,old);
       this.crossLine(c,old,dt);
     }
     for(let i=0;i<this.cars.length;i++)

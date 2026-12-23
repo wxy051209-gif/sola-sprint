@@ -6,6 +6,11 @@ class MotorAudio {
     music.volume=.32;
     this.muted=false;
     this.paused=false;
+    this.night=false;
+  }
+  setTheme(theme) {
+    this.night=!!theme.night;
+    if(this.night) this.music.pause();
   }
   unlock() {
     if(!this.ctx) {
@@ -17,6 +22,12 @@ class MotorAudio {
       this.motor.connect(this.motorGain);this.rpm.connect(this.motorGain);
       this.motorGain.connect(this.out);
       this.motor.start();this.rpm.start();
+      // Subtle dark telemetry sub-pad for Midnight theme (no extra audio file needed)
+      this.pad=ctx.createOscillator();this.pad.type='sawtooth';this.pad.frequency.value=55;
+      this.padFilter=ctx.createBiquadFilter();this.padFilter.type='lowpass';this.padFilter.frequency.value=210;
+      this.padGain=ctx.createGain();this.padGain.gain.value=0;
+      this.pad.connect(this.padFilter);this.padFilter.connect(this.padGain);this.padGain.connect(this.out);
+      this.pad.start();
       const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
       const data=noise.getChannelData(0);
       for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
@@ -33,7 +44,7 @@ class MotorAudio {
     if(!this.ctx)return;
     const on=!this.muted && !this.paused;
     this.out.gain.setTargetAtTime(on?.76:0,this.ctx.currentTime,.015);
-    if(on) this.music.play().catch(()=>{});
+    if(on && !this.night) this.music.play().catch(()=>{});
     else this.music.pause();
   }
   tone(hz,to,time,volume,delay=0,wave='sine') {
@@ -58,5 +69,12 @@ class MotorAudio {
     this.rpm.frequency.setTargetAtTime(pitch*1.98+Math.sin(22*t)*2.8,t,.046);
     this.motorGain.gain.setTargetAtTime(live?.034+c.v*.00082:0,t,.08);
     this.tyres.gain.setTargetAtTime(live && (c.drift||c.spin)?.112:0,t,.043);
+    if(this.padGain) {
+      const pulse=this.night && live ? .032+.014*Math.sin(t*10.5) : 0;
+      const notes=[55,55,65.4,49];
+      this.pad.frequency.setTargetAtTime(notes[Math.floor(t*.75)%notes.length],t,.08);
+      this.padFilter.frequency.setTargetAtTime(180+c.v*5.5,t,.08);
+      this.padGain.gain.setTargetAtTime(pulse,t,.06);
+    }
   }
 }

@@ -4,18 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#103644">
-  <title>Sola Sprint — Porto Sole</title>
+  <title>Sola Sprint — Solar &amp; Midnight Telemetry</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="src/style.css">
 </head>
-<body data-phase="menu">
-  <canvas id="world" aria-label="Porto Sole coastal circuit"></canvas>
+<body data-phase="menu" data-theme="solar">
+  <canvas id="world" aria-label="Racing circuit"></canvas>
   <div id="grade"></div>
   <div id="ui">
     <section id="menu" class="sheet">
-      <div class="eyebrow"><i class="sun"></i> PORTO SOLE <span> / </span> GRAND PRIX</div>
-      <h1><span>SOLA</span><em>SPRINT</em></h1>
+      <div class="eyebrow"><i class="sun"></i> <b id="menuPlace">PORTO SOLE</b> <span> / </span> <b id="menuSeries">GRAND PRIX</b></div>
+      <h1><span id="heroTop">SOLA</span><em id="heroBottom">SPRINT</em></h1>
       <div class="traits"><i class="check"></i> 3 LAPS <span>•</span> 8 KARTS <span>•</span> 1.06 KM</div>
+      <div class="theme-picker" role="radiogroup" aria-label="Circuit theme">
+        <button class="theme-opt active" id="pickSolar" data-pick="solar" role="radio" aria-checked="true">
+          <i class="swatch solar-sw"></i>
+          <span><strong>SOLAR</strong><small>Porto Sole · Day</small></span>
+        </button>
+        <button class="theme-opt" id="pickMidnight" data-pick="midnight" role="radio" aria-checked="false">
+          <i class="swatch midnight-sw"></i>
+          <span><strong>MIDNIGHT</strong><small>Sector 09 · Night</small></span>
+        </button>
+      </div>
       <button class="primary" id="start">Start race <b>»</b></button>
       <div class="hint"><kbd>ENTER</kbd> TO START <span> / </span> <button id="how">How to play</button></div>
     </section>
@@ -36,12 +46,16 @@
       </div>
     </div>
     <section id="result" class="sheet">
-      <div class="eyebrow"><i class="check"></i> PORTO SOLE <span> / </span> RESULTS</div>
-      <h2 id="outcome"></h2>
+      <div class="eyebrow"><i class="check"></i> <b id="resPlace">PORTO SOLE</b> <span> / </span> RESULTS</div>
+      <div class="res-head">
+        <h2 id="outcome"></h2>
+        <span id="rating" aria-label="Telemetry rating"></span>
+      </div>
       <div id="total"></div>
       <div class="section-label">FINAL STANDINGS</div>
       <div id="standings"></div>
       <div class="section-label">LAP SPLITS</div>
+      <canvas id="telemetryChart" width="440" height="78" aria-label="Lap telemetry chart"></canvas>
       <div id="splits"></div>
       <p id="record"></p>
       <button class="primary" id="again">Race again <b>»</b></button>
@@ -62,7 +76,7 @@
           <div><kbd>SHIFT</kbd> Use pickup <kbd>M</kbd> Sound <kbd>ESC</kbd> Pause</div>
         </div>
         <div id="guide"></div>
-        <p>Hit the gas on 1 for a launch boost. Cut across gold aprons to shave time off a lap.</p>
+        <p id="modalTip">Hit the gas on 1 for a launch boost. Cut across gold aprons to shave time off a lap.</p>
         <button id="resume" class="primary"></button>
         <button id="restart" class="back">Restart race</button>
         <button id="exit" class="back">Main menu</button>
@@ -72,12 +86,14 @@
   <audio id="music" src="assets/bgm-solar.mp3" preload="auto" loop></audio>
   <script src="vendor/three.min.js"></script>
   <script src="src/solar.js"></script>
+  <script src="src/midnight.js"></script>
   <script src="src/circuit.js"></script>
   <script src="src/driving.js"></script>
   <script src="src/race.js"></script>
   <script src="src/geometry.js"></script>
   <script src="src/asphalt.js"></script>
   <script src="src/port.js"></script>
+  <script src="src/midnight-scenery.js"></script>
   <script src="src/sky.js"></script>
   <script src="src/karts.js"></script>
   <script src="src/effects.js"></script>

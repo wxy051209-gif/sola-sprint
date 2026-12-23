@@ -1,44 +1,49 @@
 'use strict';
 
 class ChaseView {
-  constructor(canvas,race) {
+  constructor(canvas,race,renderer) {
     this.race=race;
     const {track,theme}=race;
     const {light,colors}=theme;
-    const renderer=this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    this.camera=new THREE.PerspectiveCamera(theme.camera.fov,1,.13,560);
-    renderer.shadowMap.enabled=true;
-    renderer.shadowMap.type=THREE.PCFShadowMap;
-    renderer.shadowMap.autoUpdate=false;
-    renderer.shadowMap.needsUpdate=true;
+    const r=this.renderer=renderer||new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+    this.camera=new THREE.PerspectiveCamera(theme.camera.fov,1,.13,580);
+    r.shadowMap.enabled=!theme.night;
+    r.shadowMap.type=THREE.PCFShadowMap;
+    r.shadowMap.autoUpdate=false;
+    r.shadowMap.needsUpdate=!theme.night;
+    r.setClearColor(colors.sky||'#090D16',1);
     const scene=this.scene=new THREE.Scene();
     scene.fog=new THREE.Fog(colors.mist,...light.fog);
-    scene.add(new THREE.HemisphereLight('#fffaff','#c8c2c6',light.ambient));
+    scene.add(new THREE.HemisphereLight(light.skyLight||'#fffaff',light.groundLight||'#c8c2c6',light.ambient));
     const sun=new THREE.DirectionalLight(colors.sun,light.power);
     sun.position.set(...light.sun).multiplyScalar(260);
-    sun.castShadow=true;
-    Object.assign(sun.shadow.camera,{left:-199,right:199,top:199,bottom:-199,near:100,far:625});
-    sun.shadow.camera.updateProjectionMatrix();
-    sun.shadow.normalBias=.084;
-    sun.shadow.bias=-.00015;
-    sun.shadow.radius=.87;
-    const shadowSize=Math.min(renderer.capabilities.maxTextureSize,4096);
-    sun.shadow.mapSize.set(shadowSize,shadowSize);
+    if(!theme.night) {
+      sun.castShadow=true;
+      Object.assign(sun.shadow.camera,{left:-199,right:199,top:199,bottom:-199,near:100,far:625});
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.normalBias=.084;
+      sun.shadow.bias=-.00015;
+      sun.shadow.radius=.87;
+      const shadowSize=Math.min(r.capabilities.maxTextureSize,4096);
+      sun.shadow.mapSize.set(shadowSize,shadowSize);
+    }
     scene.add(sun);
-    this.sky=coast(scene,theme);
+    this.sky=theme.night?midnightSky(scene,theme):coast(scene,theme);
     buildCircuit(scene,track);
-    const gate=buildPort(scene,track);
+    const gate=theme.night?buildMidnightWorld(scene,track):buildPort(scene,track);
     this.bulbs=gate.bulbs;
     this.gateBoards=gate.boards;
     this.gateLabel='';
     this.blocks=partitionScenery(scene);
     this.sun=sun;
+    const makeKart=theme.night?createMidnightKart:createKart;
     this.models=theme.drivers.map((livery,i)=>{
-      const model=createKart(livery,!i);
+      const model=makeKart(livery,!i);
       scene.add(model.base); return model;
     });
+    const makeCrate=theme.night?midnightPickupCrate:pickupCrate;
     this.crates=race.boxes.map((box,i)=>{
-      const model=i?this.crate.clone():this.crate=pickupCrate();
+      const model=i?this.crate.clone():this.crate=makeCrate();
       place(model,track.sample(box.s,box.d),.08);
       scene.add(model);return model;
     });
@@ -47,8 +52,24 @@ class ChaseView {
     this.clock=0;
     this.zoom=0;
     this.scale=1;
+    this.onResize=()=>this.resize();
     this.resize();
-    window.addEventListener('resize',()=>this.resize());
+    window.addEventListener('resize',this.onResize);
+  }
+  dispose() {
+    window.removeEventListener('resize',this.onResize);
+    this.scene.traverse(o=>{
+      if(o.geometry) o.geometry.dispose();
+      if(o.material) {
+        const mats=Array.isArray(o.material)?o.material:[o.material];
+        for(const m of mats) {
+          if(m!==enamel && m!==poster) {
+            if(m.map) m.map.dispose();
+            m.dispose();
+          }
+        }
+      }
+    });
   }
   simplify() {
     if(this.low)return;
@@ -121,7 +142,8 @@ class ChaseView {
     for(let i=0;i<race.boxes.length;i++) {
       const o=race.boxes[i],m=this.crates[i];
       const gap=track.gap(c.s,o.s);
-      m.visible=!menu && o.claims[0]!==race.player.lap && gap>-3 && gap<144;
+      const boxLap=Math.max(1,Math.floor((c.s+gap)/track.length)+1);
+      m.visible=!menu && o.claims[0]!==boxLap && gap>-3 && gap<144;
       if(!m.visible)continue;
       m.children[0].position.y=1.27+.14*Math.sin(t*3+i*1.7);
       m.children[0].rotation.set(.08,Math.sin(t*2+i*.45)*.57,.14*Math.cos(t*2+i));
@@ -129,16 +151,21 @@ class ChaseView {
     for(let i=0;i<Math.max(this.hazards.length,race.traps.length);i++) {
       const trap=race.traps[i];
       if(!this.hazards[i]) {
-        const hazard=sandTrap();this.scene.add(hazard);this.hazards.push(hazard);
+        const hazard=theme.night?midnightTrap():sandTrap();this.scene.add(hazard);this.hazards.push(hazard);
       }
       const m=this.hazards[i];
       m.visible=!!trap;
       if(trap) {place(m,track.sample(trap.s,trap.d),.056);m.scale.setScalar(Math.min(1,trap.life*2));}
     }
     this.bulbs.forEach((lamp,i)=>{
-      lamp.material.opacity=grid?.68:1;
-      lamp.material.color.set(!grid?'#49ffb4':
-        race.count<3-Math.floor(i/2)?'#ff4925':'#392e39');
+      lamp.material.opacity=grid?.78:1;
+      if(theme.night) {
+        lamp.material.color.set(!grid?'#CCFF00':
+          race.count<3-Math.floor(i/2)?(i>=4?'#00F0FF':'#FF2A6D'):'#18263C');
+      } else {
+        lamp.material.color.set(!grid?'#49ffb4':
+          race.count<3-Math.floor(i/2)?'#ff4925':'#392e39');
+      }
     });
     this.fx.update(dt,c,models[0],phase);
     if(this.low) for(const b of this.blocks) {

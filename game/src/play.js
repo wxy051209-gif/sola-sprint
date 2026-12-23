@@ -1,12 +1,40 @@
 'use strict';
+const Themes={solar:Solar,midnight:Midnight};
+const initialKey=(()=>{
+  try {
+    const q=new URLSearchParams(location.search).get('theme');
+    if(q && Themes[q]) return q;
+  } catch {}
+  return 'solar';
+})();
+
 const audio=new MotorAudio(el('music'));
-const circuit=new Circuit(Solar);
-const race=new Race(circuit,event=>audio.event(event));
-const view=new ChaseView(el('world'),race);
+let activeThemeKey=initialKey;
+let circuit=new Circuit(Themes[activeThemeKey]);
+let race=new Race(circuit,event=>audio.event(event));
+let view=new ChaseView(el('world'),race);
 const hud=new RaceHUD(race);
+audio.setTheme(race.theme);
+
 const keys=new Set();
 let paused=false,prev=0,bank=0,frameCost=0,frameCount=0;
 const step=1/120;
+
+function selectTheme(key) {
+  if(!Themes[key] || (key===activeThemeKey && race.phase==='menu')) return;
+  activeThemeKey=key;
+  const renderer=view.renderer;
+  const low=view.low;
+  view.dispose();
+  circuit=new Circuit(Themes[key]);
+  race=new Race(circuit,event=>audio.event(event));
+  view=new ChaseView(el('world'),race,renderer);
+  if(low) view.simplify();
+  hud.applyTheme(race);
+  audio.setTheme(race.theme);
+  document.body.dataset.phase='menu';
+  paused=false;bank=0;keys.clear();
+}
 
 function startRace() {
   document.activeElement?.blur();
@@ -48,7 +76,10 @@ el('mute').onclick=toggleMute;
 el('pause').onclick=el('how').onclick=()=>pauseRace(true);
 el('resume').onclick=()=>pauseRace(false);
 el('item').onclick=()=>{if(!paused)race.use(race.player);};
-const controls=new Set(['ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyW','KeyS','KeyD','Space','Enter','Escape','KeyM','ShiftLeft','ShiftRight']);
+el('pickSolar').onclick=()=>selectTheme('solar');
+el('pickMidnight').onclick=()=>selectTheme('midnight');
+
+const controls=new Set(['ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyW','KeyS','KeyD','Space','Enter','Escape','KeyM','ShiftLeft','ShiftRight','Digit1','Digit2']);
 addEventListener('keydown',e=>{
   if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Enter' && document.activeElement?.tagName==='BUTTON' && document.activeElement.matches(':focus-visible'))return;
@@ -56,6 +87,10 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code==='KeyM')return toggleMute();
   if(e.code==='Escape')return pauseRace(!paused);
+  if(race.phase==='menu' && !paused) {
+    if(e.code==='Digit1'||e.code==='ArrowLeft'||e.code==='KeyA') return selectTheme('solar');
+    if(e.code==='Digit2'||e.code==='ArrowRight'||e.code==='KeyD') return selectTheme('midnight');
+  }
   if(e.code==='Enter') {
     if(paused)return pauseRace(false);
     if(race.phase==='menu'||race.phase==='results')startRace();

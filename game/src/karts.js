@@ -135,5 +135,196 @@ function poseKart(model,c,frame,t,hero) {
   shield.visible=!c.finish && (c.shield>0||c.magnet>0);
   shield.material.opacity=c.shield>0?.062:0;
   ring.rotation.y=.14*Math.sin(t*6);
-  ring.material.color.set(c.shield>0?'#a1ffff':'#ffd74b');
+  ring.material.color.set(c.shield>0?(model.night?'#00F0FF':'#a1ffff'):(model.night?'#CCFF00':'#ffd74b'));
+}
+
+// Stealth fighter midnight telemetry kart: faceted dark matte body, glowing edge trims,
+// full-width rear light bar, futuristic visor helmet, and twin frosty-white headlight cones.
+function createMidnightKart(livery,hero) {
+  const [,number,body,helmet,accent]=livery;
+  const dark='#0B101B', stealth='#162033', slate='#21314C', rubber='#0E131D', gun='#2A3B56';
+  const cyan='#00F0FF', lime='#CCFF00', magenta='#FF2A6D', frost='#E6F1FF';
+  const rimCol=hero?lime:accent;
+  const tailCol=hero?lime:magenta;
+  const trimCol=hero?cyan:accent;
+
+  const base=new THREE.Group(), rig=new THREE.Group();
+  base.add(rig);
+
+  const a=new Batch(), g=new Batch();
+  // Low angular stealth diffuser & chassis undertray
+  a.hull([[-1.76,.62,.17,.35,.04],[-1.32,.86,.13,.46,.06],[.86,.91,.13,.50,.07],[1.60,.82,.17,.54,.04]],dark);
+  // Faceted angular stealth fighter upper fuselage
+  a.hull([[-1.82,.64,.30,.46,.03],[-1.32,.74,.30,.63,.05],[-.56,.64,.30,.76,.05],
+    [.05,.62,.29,.52,.05],[.74,.78,.28,.86,.06],[1.38,.90,.27,.82,.07],[1.64,.80,.33,.70,.04]],body);
+  // Center hood spine crease
+  a.hull([[-1.78,.14,.44,.51,.015],[-1.24,.15,.60,.67,.015],[-.54,.14,.74,.80,.012]],slate);
+  // Glowing thin center hood telemetry stripe
+  g.box(0,.55,-1.52,.055,.035,.58,trimCol,.22);
+  g.box(0,.72,-.86,.055,.035,.68,trimCol,.18);
+  // Rear diffuser housing & vertical aero fins
+  a.box(0,.55,1.62,1.58,.26,.06,dark);
+  a.box(0,.26,1.56,1.32,.14,.24,gun);
+  a.box(0,.73,.48,.78,.66,.26,dark,-.18);
+  // Full-width signature rear neon light bar!
+  g.box(0,.57,1.67,1.52,.095,.05,tailCol);
+  g.box(0,.65,1.66,1.34,.035,.04,hero?cyan:frost);
+
+  for(const k of [-1,1]) {
+    // Angular stealth sidepods + glowing cyan/accent side crease
+    a.box(k*.79,.40,.04,.44,.40,1.34,stealth,0,0,k*.12);
+    g.box(k*1.02,.43,.04,.048,.055,1.26,trimCol);
+    // Swept rear haunches + glowing edge trim
+    a.box(k*.64,.77,1.02,.30,.32,.80,stealth,.08,0,k*-.18);
+    g.box(k*.80,.88,1.02,.04,.042,.74,trimCol,.08);
+    // Dual rear thruster exhaust nozzles
+    a.tube(k*.46,.28,1.63,.13,.11,.28,gun,10,PI/2);
+    g.tube(k*.46,.28,1.78,.095,.095,.03,hero?lime:tailCol,10,PI/2);
+    // Rear aero wing struts & sharp stealth endplates
+    a.box(k*.58,.96,1.30,.10,.42,.24,dark,.32);
+    a.box(k*.97,1.14,1.42,.06,.26,.50,stealth,-.16);
+    g.box(k*1.00,1.16,1.42,.03,.05,.48,rimCol,-.16);
+    // Front stealth splitter wings + twin frosty-white headlight emitters
+    a.box(k*.88,.37,-1.64,.66,.16,.22,stealth);
+    g.box(k*.88,.45,-1.74,.54,.045,.04,trimCol);
+    g.box(k*.50,.53,-1.56,.26,.075,.14,frost,.40);
+    // Aero diffuser fins
+    for(let i=0;i<4;i++) a.box(k*(.10+.08*i),.31,1.66,.038,.16,.09,dark);
+  }
+  // Sharp low-drag rear wing + neon trailing edge
+  a.box(0,1.14,1.42,1.98,.10,.40,stealth,-.12);
+  g.box(0,1.18,1.61,1.94,.04,.04,trimCol,-.12);
+  // Engine bay telemetry heat-sink & glowing core bar
+  a.box(0,.99,.73,.78,.15,.30,gun);
+  g.box(0,1.08,.73,.54,.045,.12,hero?lime:trimCol);
+
+  // Pilot suit, steering yoke, gloves, luminous collar
+  a.rock(0,.93,.01,.40,.52,.33,stealth,1);
+  a.tube(0,.97,-.46,.29,.28,.07,dark,12,1.02);
+  for(const k of [-1,1]) {
+    a.rock(k*.37,.98,-.13,.16,.16,.32,helmet,0,-.17,k*-.19);
+    a.rock(k*.28,1.04,-.40,.15,.14,.13,dark);
+  }
+  g.tube(0,1.24,.02,.32,.28,.11,trimCol,12);
+  const shell=a.mesh(enamel,false);
+  const glowShell=g.mesh(poster,false);
+  rig.add(shell,glowShell);
+
+  // Futuristic angular helmet with luminous horizontal mecha visor
+  const head=new Batch(), visor=new Batch();
+  head.rock(0,0,0,.49,.49,.51,helmet,hero?2:1);
+  head.tube(0,-.31,0,.43,.38,.09,dark,18);
+  visor.tube(0,-.23,0,.47,.44,.042,trimCol,18);
+  visor.rock(0,.02,-.24,.51,.17,.37,hero?cyan:accent,1);
+  visor.rock(0,.04,-.36,.46,.075,.25,frost,1);
+  for(const k of [-1,1]) {
+    head.tube(k*.48,0,-.06,.12,.12,.06,gun,10,0,0,PI/2);
+    visor.tube(k*.52,0,-.06,.068,.068,.03,rimCol,10,0,0,PI/2);
+  }
+  const cap=new THREE.Group();
+  cap.add(head.mesh(enamel,false),visor.mesh(poster,false));
+  cap.position.set(0,1.72,-.04);
+  rig.add(cap);
+
+  // Sleek telemetry twin-fin aero streamer (replaces cloth scarf cleanly)
+  const fin=new Batch();
+  for(const k of [-1,1]) {
+    fin.quad([k*.06,.06,0],[k*.12,.14,.42],[k*.09,.06,.44],[k*.04,0,0],trimCol);
+  }
+  const ribbon=fin.mesh(poster,false);
+  ribbon.position.set(0,1.24,.28);
+  rig.add(ribbon);
+
+  // Stealth slick tyres with glowing neon wheel rim rings
+  const tyre=new Batch(), tyreGlow=new Batch();
+  const segments=hero?24:12;
+  for(const sign of [-1,1]) {
+    tyre.tube(sign*.213,0,0,.394,.394,.097,rubber,segments,0,0,PI/2);
+    tyre.tube(sign*.262,0,0,.31,.31,.03,dark,segments,0,0,PI/2);
+    tyreGlow.tube(sign*.284,0,0,.27,.27,.026,rimCol,segments,0,0,PI/2);
+    tyre.tube(sign*.298,0,0,.22,.22,.028,slate,segments,0,0,PI/2);
+    tyreGlow.tube(sign*.316,0,0,.09,.09,.03,trimCol,10,0,0,PI/2);
+  }
+  tyre.tube(0,0,0,.431,.431,.397,rubber,segments,0,0,PI/2);
+  const wheelProto=new THREE.Group();
+  wheelProto.add(tyre.mesh(enamel,false),tyreGlow.mesh(poster,false));
+  const wheels=[];
+  for(const k of [-1,1]) for(const front of [true,false]) {
+    const w=wheelProto.clone();
+    w.position.set(k*.977,front?.36:.43,front?-1.046:1.025);
+    if(front) w.scale.set(.84,.84,.84);
+    rig.add(w); wheels.push(w);
+  }
+
+  // Telemetry rear race number plate
+  const plate=graphic(192,96,ctx=>{
+    ctx.fillStyle='#090D16';ctx.fillRect(0,0,192,96);
+    ctx.strokeStyle=trimCol;ctx.lineWidth=6;ctx.strokeRect(4,4,184,88);
+    ctx.textAlign='center';ctx.fillStyle=frost;
+    ctx.font='700 72px ui-monospace, Consolas, monospace';ctx.fillText(number,96,74);
+  });
+  placard(plate,.46,.23,0,.43,1.66,rig);
+
+  // Underbody wet-road neon reflection + subtle contact shadow
+  const glowCanvas=graphic(128,128,ctx=>{
+    const f=ctx.createRadialGradient(64,64,10,64,64,62);
+    f.addColorStop(0,hero?'rgba(204,255,0,0.42)':'rgba(255,42,109,0.40)');
+    f.addColorStop(.52,hero?'rgba(0,240,255,0.22)':'rgba(255,42,109,0.16)');
+    f.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=f;ctx.fillRect(0,0,128,128);
+  });
+  const underGlow=new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2,5.6),
+    new THREE.MeshBasicMaterial({map:glowCanvas,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})
+  );
+  underGlow.rotation.x=-PI/2;
+  underGlow.position.set(0,.055,.15);
+  rig.add(underGlow);
+
+  // Twin frosty-white headlight cones cutting through the midnight gloom (soft feathered edges)
+  const beamTex=graphic(128,256,(ctx,w,h)=>{
+    const grad=ctx.createLinearGradient(0,h,0,0);
+    grad.addColorStop(0,'rgba(230,241,255,0)');
+    grad.addColorStop(.08,'rgba(230,241,255,0.34)');
+    grad.addColorStop(.38,'rgba(195,236,255,0.14)');
+    grad.addColorStop(1,'rgba(0,240,255,0)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.moveTo(w*.38,h);ctx.lineTo(w*.62,h);ctx.lineTo(w*.94,0);ctx.lineTo(w*.06,0);
+    ctx.closePath();ctx.fill();
+    // Soft lateral fade so cone sides never look hard-edged
+    ctx.globalCompositeOperation='destination-in';
+    const side=ctx.createLinearGradient(0,0,w,0);
+    side.addColorStop(0,'rgba(0,0,0,0)');
+    side.addColorStop(.26,'rgba(0,0,0,1)');
+    side.addColorStop(.74,'rgba(0,0,0,1)');
+    side.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=side;ctx.fillRect(0,0,w,h);
+  });
+  const beamMat=new THREE.MeshBasicMaterial({
+    map:beamTex,transparent:true,opacity:hero?.78:.34,
+    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide
+  });
+  for(const k of [-1,1]) {
+    const beam=new THREE.Mesh(new THREE.PlaneGeometry(hero?2.9:2.0,hero?13.5:8.2),beamMat);
+    beam.rotation.x=-PI/2;
+    beam.position.set(k*.62,.075,hero?-8.3:-5.6);
+    rig.add(beam);
+  }
+
+  // Hexagonal phase shield dome + cyan energy ring
+  const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(1.98,1),
+    new THREE.MeshBasicMaterial({color:0x00f0ff,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide,wireframe:true}));
+  shield.position.y=.79;shield.scale.set(1.06,.74,1.06);rig.add(shield);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.98,.05,6,6),new THREE.MeshBasicMaterial({color:0x00f0ff}));
+  ring.rotation.x=PI/2;shield.add(ring);
+
+  // Acid-lime afterburner boost flames
+  const fire=new Batch();
+  for(const k of [-1,1]) {
+    fire.tube(k*.46,0,.52,.015,.155,1.05,hero?lime:trimCol,8,PI/2);
+    fire.tube(k*.46,0,.22,.065,.14,.44,frost,8,PI/2);
+  }
+  const jets=fire.mesh(poster,false);jets.position.set(0,.28,1.78);rig.add(jets);
+  return {base,rig,cap,wheels,ribbon,jets,shield,ring,night:true};
 }

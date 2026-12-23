@@ -48,3 +48,104 @@ function coast(scene,theme) {
   scene.add(waves.mesh(poster,false));
   return sky;
 }
+
+function midnightSky(scene,theme) {
+  const c=theme.colors, gridY=theme.scenery.gridY;
+  const mat=new THREE.ShaderMaterial({
+    side:THREE.BackSide,depthWrite:false,
+    uniforms:{zenith:{value:paint(c.sky)},haze:{value:paint(c.horizon)}},
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform vec3 zenith,haze;
+      varying vec3 ray;
+      float hash(vec2 p){
+        return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+      }
+      void main(){
+        vec3 v=normalize(ray);
+        float h=smoothstep(-.05,.38,v.y);
+        vec3 sky=mix(haze,zenith,pow(h,.58));
+        // Subtle cyan atmospheric horizon band
+        float band=exp(-abs(v.y-.02)*14.);
+        sky+=vec3(0.,.14,.22)*band*.42;
+        // Restrained crisp starfield in upper sky
+        if(v.y>.07){
+          vec2 uv=vec2(atan(v.x,v.z)*38.,v.y*90.);
+          vec2 cell=floor(uv);
+          vec2 f=fract(uv)-.5;
+          float r=hash(cell);
+          if(r>.986){
+            float d=length(f);
+            float star=smoothstep(.16,.02,d)*smoothstep(.07,.24,v.y);
+            vec3 scol=r>.995?vec3(0.,.94,1.):vec3(.9,.95,1.);
+            sky+=scol*star*.75;
+          }
+        }
+        gl_FragColor=vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(510,32,16),mat);
+  sky.renderOrder=4;sky.material.depthTest=true;scene.add(sky);
+
+  // Dark undulating wireframe telemetry terrain abyss below the elevated circuit
+  const span=760, segs=64;
+  const terrGeo=new THREE.PlaneGeometry(span,span,segs,segs);
+  terrGeo.rotateX(-PI/2);
+  const pos=terrGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), z=pos.getZ(i);
+    const dist=Math.hypot(x,z);
+    // Keep basin low beneath the track, rise into geometric wireframe ridges outside
+    const rim=clamp((dist-155)/140,0,1);
+    const hill=(Math.sin(x*.024)*Math.cos(z*.021)+.5*Math.sin((x+z)*.015))*14*rim + rim*rim*26;
+    const micro=(Math.sin(x*.055)*Math.cos(z*.048))*1.8;
+    pos.setY(i,gridY+hill+micro);
+  }
+  terrGeo.computeVertexNormals();
+  const baseFloor=new THREE.Mesh(terrGeo,new THREE.MeshBasicMaterial({color:'#090D16',polygonOffset:true,polygonOffsetFactor:1}));
+  scene.add(baseFloor);
+  const wire=new THREE.Mesh(terrGeo,new THREE.MeshBasicMaterial({
+    color:c.cyan,wireframe:true,transparent:true,opacity:.23
+  }));
+  wire.position.y=.08;
+  scene.add(wire);
+
+  // Distant dark city skyline silhouettes with dot-matrix lit windows
+  const city=new Batch(), lights=new Batch(), rand=seeded(theme.scenery.seed+17);
+  for(let i=0;i<58;i++){
+    const a=i/58*TAU+(rand()-.5)*.06;
+    const r=258+rand()*86;
+    const x=r*Math.sin(a), z=r*Math.cos(a);
+    const bw=10+rand()*18, bd=10+rand()*16, bh=24+rand()*74;
+    city.at(x,gridY-6,z,a);
+    lights.at(x,gridY-6,z,a);
+    city.box(0,bh/2,0,bw,bh,bd,'#0C1527');
+    if(rand()<.45) city.box(0,bh+3,0,bw*.62,6,bd*.62,'#0E1A30');
+    // Subtle dot-matrix window strips on inward face (-z faces origin when rotated by a)
+    const rows=Math.min(7,Math.floor(bh/11));
+    const cols=Math.min(4,Math.floor(bw/4.2));
+    for(let row=0;row<rows;row++){
+      if(rand()<.35)continue;
+      const wy=10+row*9.5;
+      for(let col=0;col<cols;col++){
+        if(rand()<.45)continue;
+        const wx=(col-(cols-1)/2)*(bw/(cols+1));
+        const colHex=rand()<.72?c.cyan:rand()<.85?c.frost:'#FF9F1C';
+        lights.box(wx,wy,-bd/2-.18,1.2,.42,.08,colHex);
+      }
+    }
+    // Restrained vertical corner trim or rooftop aviation beacon
+    if(bh>65) {
+      lights.box(0,bh+6.6,0,.7,.7,.7,c.magenta);
+      if(rand()<.5) lights.box(bw/2+.12,bh*.52,-bd/2-.12,.22,bh*.78,.22,'#0B6B82');
+    }
+  }
+  scene.add(city.mesh(poster,false),lights.mesh(poster,false));
+  return sky;
+}

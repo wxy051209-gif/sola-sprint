@@ -1,5 +1,6 @@
 'use strict';
 function buildCircuit(scene,track) {
+  if(track.theme.night) return buildMidnightCircuit(scene,track);
   const {colors:c,halfWidth:w,cuts,pads}=track.theme, L=track.length;
   const n=Math.ceil(L/1.26);
   const road=new Batch(), trim=new Batch();
@@ -81,4 +82,124 @@ function buildCircuit(scene,track) {
     }
   }
   const route=road.mesh(); route.castShadow=false;scene.add(route,trim.mesh());
+}
+
+function buildMidnightCircuit(scene,track) {
+  const {colors:c,halfWidth:w,cuts,pads}=track.theme, L=track.length;
+  const n=Math.ceil(L/1.26);
+  const road=new Batch(), glow=new Batch(), trim=new Batch(), glowTrim=new Batch();
+  const cyanRefl=new Batch();
+  const magSpots=[];
+  function point(s,d,h) {
+    const p=track.sample(s,d);
+    return [p.x,p.y+h,p.z];
+  }
+  function strip(b,s,t,d,e,h,color,endD=d,endE=e,endH=h) {
+    b.quad(point(s,d,h),point(s,e,h),point(t,endE,endH),point(t,endD,endH),color);
+  }
+  for(let i=0;i<n;i++) {
+    const s=i*L/n, t=(i+1)*L/n;
+    const a=track.shortcut(s), b=track.shortcut(t);
+    const bend=track.bend(s);
+    const L0=-w+Math.min(a,0), R0=w+Math.max(a,0);
+    const L1=-w+Math.min(b,0), R1=w+Math.max(b,0);
+    // Wet slate asphalt deck + darker wet center channel + elevated viaduct side fascia
+    strip(road,s,t,L0,R0,0,c.asphalt,L1,R1);
+    strip(road,s,t,-3.4,3.4,.008,c.lane);
+    if(i%6<3 && s>4 && t<L-31) strip(glow,s,t,-.075,.075,.018,'#4D7BA3');
+    // Subtle longitudinal wet sheen streaks
+    for(const laneX of [-4.1,4.1]) strip(road,s,t,laneX-.16,laneX+.16,.01,'#1C2B47');
+    for(const side of [-1,1]) {
+      const x=w*side+side*Math.max(0,side*a), z=w*side+side*Math.max(0,side*b);
+      const line=(batch,left,right,y,color)=>strip(batch,s,t,x+side*left,x+side*right,y,color,z+side*left,z+side*right);
+      // Telemetry cyan glowing track limit line + wet inward reflection bleed
+      line(glow,-.62,-.44,.022,c.cyan);
+      line(cyanRefl,-1.65,-.45,.016,c.cyan);
+      // Outer dark shoulder & low stealth guardrail
+      line(road,-.44,1.35,.006,c.stone);
+      const height=.62, base=.92;
+      const wall=(batch,off,y1,y2,col)=>batch.quad(point(s,x+side*off,y1),point(t,z+side*off,y1),
+        point(t,z+side*off,y2),point(s,x+side*off,y2),col);
+      wall(road,base,-.18,height,c.rail);
+      wall(road,base+.34,-1.05,height,c.deck);
+      line(road,base,base+.34,height,'#243A5E');
+      // Restrained glowing cyan guardrail reflector stripe
+      wall(glow,base-.02,height-.13,height-.04,(i>>1)%2?c.cyan:'#0D5A73');
+      // Elevated underside deck lip
+      line(road,-.2,base+.34,-1.05,c.shadow);
+      // Sharp corner warning magenta chevron arrays + soft wet road reflection
+      if(Math.abs(bend)>.016 && side*bend<0) {
+        if(i%4===0) {
+          magSpots.push({s,d:x-side*2.4});
+          const p=track.sample(s,x+side*(base+.24));
+          trim.road(p,0,-side*.82);
+          glowTrim.road(p,0,-side*.82);
+          trim.box(0,1.22,0,.11,1.65,.11,'#0D1628');
+          trim.box(0,1.72,0,1.68,1.24,.1,'#0D1628');
+          const dir=-side;
+          for(const y of [-1,1]) glowTrim.quad(
+            [-.58*dir,1.72+y*.48,.07],[.04*dir,1.72+y*.48,.07],
+            [.58*dir,1.72,.07],[-.04*dir,1.72,.07],c.magenta);
+          // Thin secondary echo chevron
+          for(const y of [-1,1]) glowTrim.quad(
+            [-.84*dir,1.72+y*.42,.068],[-.66*dir,1.72+y*.42,.068],
+            [-.24*dir,1.72,.068],[-.42*dir,1.72,.068],'#9E1A49');
+        }
+      }
+    }
+  }
+  // Optimal cut aprons: dark wet slate with glowing acid-lime telemetry bars
+  for(const [a,b,side] of cuts) {
+    for(let j=0;j<8;j++) {
+      const s=L*mix(a,b,.22+j*.071);
+      strip(glow,s,s+1.25,side*(w-.45),side*(w+Math.abs(track.shortcut(s))-.98),.03,c.lime);
+    }
+  }
+  // Start grid telemetry boxes
+  for(let i=0;i<8;i++) {
+    const s=-4.6-Math.floor(i/2)*6.25-i%2*1.3, x=i%2?2.65:-2.65;
+    for(const side of [-1,1]) {
+      const d=x+side*1.68;
+      strip(glow,s-.98,s+1.96,d-.06,d+.06,.02,c.cyan);
+      strip(glow,s-1.96,s-1.28,d-.06,d+.06,.02,c.cyan);
+    }
+    strip(glow,s+1.82,s+1.99,x-1.74,x+1.74,.022,c.frost);
+    strip(glow,s-2,s-1.81,x-.7,x+.7,.022,c.lime);
+  }
+  // High-contrast cyber start/finish checker
+  for(let i=0;i<24;i++) for(let j=0;j<3;j++)
+    strip(glow,(j-1)*.55-.275,(j-1)*.55+.275,(i-12)*.55,(i-11)*.55,.028,(i+j)%2?'#090D16':c.cyan);
+  // Boost pads: dark tech pad with glowing acid-lime chevrons & cyan rails
+  for(const [u,x] of pads) {
+    const s=u*L;
+    strip(road,s-2.6,s+2.6,x-2.0,x+2.0,.042,'#0A1526');
+    strip(glow,s-2.6,s+2.6,x-2.0,x-1.82,.054,c.cyan);
+    strip(glow,s-2.6,s+2.6,x+1.82,x+2.0,.054,c.cyan);
+    for(let i=-1;i<=1;i++) for(const k of [-1,1]) {
+      const a=s+i*1.55;
+      glow.quad(point(a-.72,x+1.75*k,.074),point(a+.12,x+1.75*k,.074),
+        point(a+.94,x,.074),point(a+.10,x,.074),c.lime);
+    }
+  }
+  const route=road.mesh(enamel,false);
+  const glowMesh=glow.mesh(poster,false);
+  const cyanMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  scene.add(route,glowMesh,trim.mesh(enamel,false),glowTrim.mesh(poster,false),
+    cyanRefl.mesh(cyanMat,false));
+  // Soft feathered magenta wet-road reflection patches beside sharp corner chevrons
+  const magTex=graphic(128,128,(ctx,gw,gh)=>{
+    const rg=ctx.createRadialGradient(gw/2,gh/2,4,gw/2,gh/2,gw*.48);
+    rg.addColorStop(0,'rgba(255,42,109,0.28)');
+    rg.addColorStop(.5,'rgba(255,42,109,0.11)');
+    rg.addColorStop(1,'rgba(255,42,109,0)');
+    ctx.fillStyle=rg;ctx.fillRect(0,0,gw,gh);
+  });
+  const magMat=new THREE.MeshBasicMaterial({map:magTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const magGeo=new THREE.PlaneGeometry(5.6,9.2);
+  magGeo.rotateX(-PI/2);
+  for(const spot of magSpots) {
+    const m=new THREE.Mesh(magGeo,magMat);
+    place(m,track.sample(spot.s,spot.d),.026);
+    scene.add(m);
+  }
 }

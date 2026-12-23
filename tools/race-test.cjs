@@ -8,18 +8,18 @@ const root = process.cwd();
 const THREE = require(path.join(root, 'game/vendor/three.min.js'));
 const ctx = vm.createContext({ THREE, console, Math, Infinity, NaN, isFinite });
 
-for (const file of ['solar.js', 'circuit.js', 'driving.js', 'race.js']) {
+for (const file of ['solar.js', 'midnight.js', 'circuit.js', 'driving.js', 'race.js']) {
   const full = path.join(root, 'game/src', file);
   vm.runInContext(fs.readFileSync(full, 'utf8'), ctx, { filename: full });
 }
 
-const { Solar, Circuit, Race } = vm.runInContext('({ Solar, Circuit, Race })', ctx);
+const { Solar, Midnight, Circuit, Race } = vm.runInContext('({ Solar, Midnight, Circuit, Race })', ctx);
 const DT = 1 / 120;
 const IDLE = { gas: false, brake: false, turn: 0, drift: false };
 
-function makeRace() {
+function makeRace(theme = Solar) {
   const sounds = [];
-  const race = new Race(new Circuit(Solar), s => sounds.push(s));
+  const race = new Race(new Circuit(theme), s => sounds.push(s));
   return { race, sounds };
 }
 
@@ -230,6 +230,144 @@ test('pickup-refresh-and-player-claim', () => {
 });
 
 
+// Human/player pickup via Race.step() travel & crossing for all four item types,
+// nearest-crate claim, no large-dt tunneling, and next-lap crate refresh.
+test('player-pickup-all-four-items-via-step', () => {
+  for (const theme of [Solar, Midnight]) {
+    // Rank 4 uses balanced pool [0, 1, 2, 3]; pick deterministic random() values
+    // that select each of the four items cleanly during actual Race.step() travel.
+    const targets = [
+      { id: 0, roll: 0.05, name: 'boost' },
+      { id: 1, roll: 0.30, name: 'shield' },
+      { id: 2, roll: 0.55, name: 'trap' },
+      { id: 3, roll: 0.80, name: 'magnet' }
+    ];
+    for (const target of targets) {
+      const { race, sounds } = makeRace(theme);
+      go(race);
+      const p = race.player;
+      assert.equal(p.id, 0);
+      assert.equal(p.lap, 1);
+      assert.equal(p.item, -1);
+
+      const box = race.boxes[2]; // row 0, d = +1.75
+      assert.equal(box.claims[0], undefined, 'fresh Race box claims[0] starts undefined');
+      // Place 3 AI cars ahead and 4 behind so player is rank 4 (pool [0,1,2,3])
+      race.cars.forEach((c, idx) => {
+        if (idx === 0) return;
+        c.s = idx <= 3 ? box.s + 50 + idx * 10 : box.s - 60 - idx * 5;
+        c.d = -4;
+      });
+      // Position player ahead of crate approach and drive through via Race.step()
+      p.s = box.s - 3.2;
+      p.d = box.d;
+      p.v = 26;
+      p.angle = 0;
+      p.boost = 0; p.shield = 0; p.magnet = 0;
+      race.traps = [];
+      race.random = () => target.roll;
+
+      for (let i = 0; i < 40 && p.item === -1; i++) {
+        p.d = box.d;
+        race.step({ gas: true, brake: false, turn: 0, drift: false }, DT);
+      }
+      assert.equal(p.item, target.id, `${theme.id}: expected player to acquire ${target.name} via Race.step`);
+      assert.equal(box.claims[0], 1, `${theme.id}: crate should record player lap 1 claim`);
+      assert.ok(sounds.includes('pickup'), `${theme.id}: pickup sound should fire`);
+
+      // Activate item with Race.use(player) and verify actual gameplay effect
+      const trapsBefore = race.traps.length;
+      race.use(p);
+      assert.equal(p.item, -1, `${theme.id}: slot should clear after Race.use`);
+      if (target.id === 0) {
+        assert.ok(p.boost >= 2.0, `${theme.id}: boost item should apply boost`);
+      } else if (target.id === 1) {
+        assert.equal(p.shield, 10, `${theme.id}: shield item should grant 10s shield`);
+      } else if (target.id === 2) {
+        assert.equal(race.traps.length, trapsBefore + 1, `${theme.id}: trap item should spawn hazard`);
+        assert.equal(race.traps[race.traps.length - 1].owner, 0, `${theme.id}: trap owner should be player`);
+      } else if (target.id === 3) {
+        assert.ok(p.magnet >= 3.0, `${theme.id}: magnet item should engage slipstream pull`);
+      }
+
+      // Same crate cannot be re-claimed on lap 1 by driving across it again
+      p.s = box.s - 3.2; p.d = box.d; p.v = 26; p.angle = 0;
+      for (let i = 0; i < 40; i++) {
+        p.d = box.d;
+        race.step({ gas: true, brake: false, turn: 0, drift: false }, DT);
+      }
+      assert.equal(p.item, -1, `${theme.id}: same crate must not re-trigger on same lap`);
+
+      // On lap 2, driving across the same crate position must refresh and yield an item again
+      p.lap = 2;
+      p.s = race.track.length + box.s - 3.2; p.d = box.d; p.v = 26; p.angle = 0;
+      race.cars.forEach((c, idx) => {
+        if (idx === 0) return;
+        c.s = idx <= 3 ? p.s + 50 + idx * 10 : p.s - 60 - idx * 5;
+      });
+      for (let i = 0; i < 40 && p.item === -1; i++) {
+        p.d = box.d;
+        race.step({ gas: true, brake: false, turn: 0, drift: false }, DT);
+      }
+      assert.equal(p.item, target.id, `${theme.id}: crate must refresh on lap 2 via Race.step`);
+      assert.equal(box.claims[0], 2);
+    }
+  }
+});
+
+// Nearest-crate claim & swept crossing (no wrong-crate bias, no high-speed tunneling).
+test('player-pickup-nearest-crate-and-no-tunneling', () => {
+  const { race } = makeRace(Midnight);
+  go(race);
+  const p = race.player;
+  const row0 = race.boxes.slice(0, 4); // d = [-5.25, -1.75, +1.75, +5.25]
+
+  // Move AI away from row 0
+  race.cars.forEach((c, idx) => { if (idx) c.s = -200; });
+
+  // Drive at d = +0.45: closer to box[2] (+1.75, dist 1.30) than box[1] (-1.75, dist 2.20)
+  p.s = row0[2].s - 3.0; p.d = 0.45; p.v = 26; p.angle = 0; p.item = -1;
+  for (let i = 0; i < 40 && p.item === -1; i++) {
+    p.d = 0.45;
+    race.step({ gas: true, brake: false, turn: 0, drift: false }, DT);
+  }
+  assert.ok(p.item >= 0, 'player should pick up nearest crate');
+  assert.equal(row0[2].claims[0], 1, 'should claim nearest crate (+1.75)');
+  assert.equal(row0[1].claims[0], undefined, 'must not claim farther left crate (-1.75)');
+
+  // Swept crossing: even with a coarse dt step that leaps over box.s, crate is still collected
+  const boxNext = race.boxes[4]; // row 1, d = -5.25
+  p.item = -1;
+  p.s = boxNext.s - 2.2; p.d = boxNext.d; p.v = 45; p.angle = 0;
+  race.step({ gas: true, brake: false, turn: 0, drift: false }, 0.1);
+  assert.ok(p.s > boxNext.s + 1.9, 'kart stepped past box.s in one tick');
+  assert.ok(p.item >= 0, 'swept crossing must prevent high-speed crate tunneling');
+  assert.equal(boxNext.claims[0], 1);
+});
+
+// Midnight theme full 3-lap integration race from grid to results.
+test('midnight-three-lap-race-from-the-grid', () => {
+  const { race, sounds } = makeRace(Midnight);
+  race.start();
+  const car = race.player, track = race.track;
+  let input;
+  for (let tick = 0; tick < 160 / DT && race.phase !== 'results'; tick++) {
+    if (tick % 10 === 0) {
+      const curve = track.bend(car.s + 5);
+      const apex = Math.max(-4, Math.min(4, curve * 111));
+      const heading = (apex - car.d) * .09;
+      const correction = .56 * curve + ((heading - car.angle) * 6.7 + 3.85 * heading) / Math.max(14, car.v);
+      input = { ...IDLE, gas: true, turn: Math.abs(correction) < .0132 ? 0 : Math.sign(correction) };
+    }
+    race.step(input, DT);
+  }
+  assert.equal(race.phase, 'results');
+  assert.equal(car.rank, 1);
+  assert.equal(car.splits.length, 3);
+  assert.equal(sounds.filter(x => x === 'finish').length, 1);
+  assert(sounds.includes('pickup'));
+});
+
 // Full-distance integration with digital controls, no edits to race state.
 test('three-lap-race-from-the-grid', () => {
   const { race, sounds } = makeRace();
@@ -258,4 +396,4 @@ test('three-lap-race-from-the-grid', () => {
   assert.equal(race.traps.length, 0);
   assert.equal(race.time, 0);
 });
-console.log('ALL 9 TESTS PASSED');
+console.log('ALL 12 TESTS PASSED');
