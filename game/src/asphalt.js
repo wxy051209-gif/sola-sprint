@@ -186,16 +186,27 @@ function buildMidnightCircuit(scene,track) {
   const cyanMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   scene.add(route,glowMesh,trim.mesh(enamel,false),glowTrim.mesh(poster,false),
     cyanRefl.mesh(cyanMat,false));
-  // Soft feathered magenta wet-road reflection patches beside sharp corner chevrons
-  const magTex=graphic(128,128,(ctx,gw,gh)=>{
-    const rg=ctx.createRadialGradient(gw/2,gh/2,4,gw/2,gh/2,gw*.48);
-    rg.addColorStop(0,'rgba(255,42,109,0.28)');
-    rg.addColorStop(.5,'rgba(255,42,109,0.11)');
-    rg.addColorStop(1,'rgba(255,42,109,0)');
-    ctx.fillStyle=rg;ctx.fillRect(0,0,gw,gh);
+  // Elongated wet-road magenta reflection streaks beside sharp corner chevrons
+  const magTex=graphic(128,256,(ctx,gw,gh)=>{
+    const lg=ctx.createLinearGradient(0,0,0,gh);
+    lg.addColorStop(0,'rgba(255,42,109,0)');
+    lg.addColorStop(.26,'rgba(255,42,109,0.20)');
+    lg.addColorStop(.50,'rgba(255,68,132,0.34)');
+    lg.addColorStop(.74,'rgba(255,42,109,0.20)');
+    lg.addColorStop(1,'rgba(255,42,109,0)');
+    ctx.fillStyle=lg;ctx.fillRect(0,0,gw,gh);
+    // Lateral specular shaping so reflection reads as a slick wet lane streak
+    ctx.globalCompositeOperation='destination-in';
+    const xg=ctx.createLinearGradient(0,0,gw,0);
+    xg.addColorStop(0,'rgba(0,0,0,0)');
+    xg.addColorStop(.24,'rgba(0,0,0,0.65)');
+    xg.addColorStop(.52,'rgba(0,0,0,1)');
+    xg.addColorStop(.78,'rgba(0,0,0,0.65)');
+    xg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=xg;ctx.fillRect(0,0,gw,gh);
   });
   const magMat=new THREE.MeshBasicMaterial({map:magTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-  const magGeo=new THREE.PlaneGeometry(5.6,9.2);
+  const magGeo=new THREE.PlaneGeometry(4.8,14.5);
   magGeo.rotateX(-PI/2);
   for(const spot of magSpots) {
     const m=new THREE.Mesh(magGeo,magMat);

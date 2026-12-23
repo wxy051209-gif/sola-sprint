@@ -126,14 +126,16 @@ class Effects {
         if(drift) this.list.push({kind:0,pos:pos.clone(),vel:forward.clone().multiplyScalar(-c.v*.5)
           .addScaledVector(right,k*rnd()*4).add(new Vec(0,.5+rnd()*1.7,0)),size:.112+rnd()*.192,
           life:.27+rnd()*.29,color:e.smoke});
-        for(let j=0;j<3;j++) {
-          const vel=forward.clone().multiplyScalar(5+rnd()*11).addScaledVector(right,k*(2+rnd()*9));
-          vel.y=rnd()*6.5;
+        const sparkCount=this.theme.night?2:3;
+        for(let j=0;j<sparkCount;j++) {
+          const vel=forward.clone().multiplyScalar(5+rnd()*10).addScaledVector(right,k*(2.4+rnd()*8.5));
+          vel.y=rnd()*(this.theme.night?4.6:6.5);
           const hotCol=this.theme.night
-            ?(j===0?'#E6F1FF':j===1?e.spark:e.fire)
+            ?(j===0?e.spark:(rnd()<.35?'#E6F1FF':e.fire))
             :(j===0?'#ffffa8':j===1?e.spark:e.fire);
-          this.list.push({kind:1,pos:pos.clone(),vel,size:rnd()*.48+.23,life:.17+rnd()*.23,
-            color:hotCol});
+          const size=this.theme.night?(rnd()*.33+.16):(rnd()*.48+.23);
+          const life=this.theme.night?(.14+rnd()*.18):(.17+rnd()*.23);
+          this.list.push({kind:1,pos:pos.clone(),vel,size,life,color:hotCol});
         }
       }
       if(celebrate) for(let j=0;j<6;j++) {

@@ -131,11 +131,27 @@ function poseKart(model,c,frame,t,hero) {
   ribbon.rotation.x=.37-.36*Math.min(1,c.v/20)+.1*Math.sin(t*15);
   for(let j=0;j<wheels.length;j++) wheels[j].rotation.set(-c.skid*2.35,j%2?0:-.34*c.steer+.46*c.slide,0,'YXZ');
   jets.visible=c.boost>0||c.magnet>0;
-  jets.scale.z=1.44+.56*Math.sin(74*t);
-  shield.visible=!c.finish && (c.shield>0||c.magnet>0);
-  shield.material.opacity=c.shield>0?.062:0;
-  ring.rotation.y=.14*Math.sin(t*6);
-  ring.material.color.set(c.shield>0?(model.night?'#00F0FF':'#a1ffff'):(model.night?'#CCFF00':'#ffd74b'));
+  jets.scale.z=model.night?(1.0+.30*Math.sin(74*t)):(1.44+.56*Math.sin(74*t));
+  if(model.night) {
+    shield.visible=!c.finish && c.shield>0;
+    shield.material.opacity=.18;
+    ring.rotation.y=.18*Math.sin(t*6);
+    ring.material.color.set('#00F0FF');
+    if(model.lock) {
+      model.lock.visible=!c.finish && c.magnet>0;
+      if(model.lock.visible) {
+        const ret=model.lock.children[0];
+        ret.rotation.z=.22*Math.sin(t*7);
+        const s=1+.08*Math.sin(t*14);
+        ret.scale.set(s,s,1);
+      }
+    }
+  } else {
+    shield.visible=!c.finish && (c.shield>0||c.magnet>0);
+    shield.material.opacity=c.shield>0?.062:0;
+    ring.rotation.y=.14*Math.sin(t*6);
+    ring.material.color.set(c.shield>0?'#a1ffff':'#ffd74b');
+  }
 }
 
 // Stealth fighter midnight telemetry kart: faceted dark matte body, glowing edge trims,
@@ -159,31 +175,35 @@ function createMidnightKart(livery,hero) {
     [.05,.62,.29,.52,.05],[.74,.78,.28,.86,.06],[1.38,.90,.27,.82,.07],[1.64,.80,.33,.70,.04]],body);
   // Center hood spine crease
   a.hull([[-1.78,.14,.44,.51,.015],[-1.24,.15,.60,.67,.015],[-.54,.14,.74,.80,.012]],slate);
-  // Glowing thin center hood telemetry stripe
-  g.box(0,.55,-1.52,.055,.035,.58,trimCol,.22);
-  g.box(0,.72,-.86,.055,.035,.68,trimCol,.18);
+  // Glowing center hood telemetry spine & cockpit rim contours
+  g.box(0,.56,-1.52,.075,.04,.62,trimCol,.22);
+  g.box(0,.73,-.86,.075,.04,.72,trimCol,.18);
   // Rear diffuser housing & vertical aero fins
   a.box(0,.55,1.62,1.58,.26,.06,dark);
   a.box(0,.26,1.56,1.32,.14,.24,gun);
   a.box(0,.73,.48,.78,.66,.26,dark,-.18);
-  // Full-width signature rear neon light bar!
-  g.box(0,.57,1.67,1.52,.095,.05,tailCol);
-  g.box(0,.65,1.66,1.34,.035,.04,hero?cyan:frost);
+  // Full-width signature rear neon light bar + crisp upper cyan contour rail
+  g.box(0,.57,1.67,1.56,.105,.055,tailCol);
+  g.box(0,.67,1.66,1.46,.05,.045,hero?cyan:frost);
+  g.box(0,.78,1.46,1.54,.045,.045,trimCol);
 
   for(const k of [-1,1]) {
-    // Angular stealth sidepods + glowing cyan/accent side crease
+    // Angular stealth sidepods + bright wide glowing cyan/accent side contour rails
     a.box(k*.79,.40,.04,.44,.40,1.34,stealth,0,0,k*.12);
-    g.box(k*1.02,.43,.04,.048,.055,1.26,trimCol);
-    // Swept rear haunches + glowing edge trim
+    g.box(k*1.03,.44,.04,.072,.075,1.32,trimCol);
+    g.box(k*.92,.62,.04,.055,.045,1.22,hero?cyan:trimCol);
+    // Swept rear haunches + bold glowing upper ridge contour
     a.box(k*.64,.77,1.02,.30,.32,.80,stealth,.08,0,k*-.18);
-    g.box(k*.80,.88,1.02,.04,.042,.74,trimCol,.08);
+    g.box(k*.80,.90,1.02,.068,.062,.80,trimCol,.08);
+    g.box(k*.52,.94,.94,.05,.045,.72,hero?cyan:trimCol,.08);
     // Dual rear thruster exhaust nozzles
     a.tube(k*.46,.28,1.63,.13,.11,.28,gun,10,PI/2);
     g.tube(k*.46,.28,1.78,.095,.095,.03,hero?lime:tailCol,10,PI/2);
-    // Rear aero wing struts & sharp stealth endplates
+    // Rear aero wing struts & sharp stealth endplates with bright edge trims
     a.box(k*.58,.96,1.30,.10,.42,.24,dark,.32);
     a.box(k*.97,1.14,1.42,.06,.26,.50,stealth,-.16);
-    g.box(k*1.00,1.16,1.42,.03,.05,.48,rimCol,-.16);
+    g.box(k*1.01,1.18,1.42,.052,.068,.52,rimCol,-.16);
+    g.box(k*1.01,1.06,1.42,.042,.045,.48,trimCol,-.16);
     // Front stealth splitter wings + twin frosty-white headlight emitters
     a.box(k*.88,.37,-1.64,.66,.16,.22,stealth);
     g.box(k*.88,.45,-1.74,.54,.045,.04,trimCol);
@@ -191,12 +211,13 @@ function createMidnightKart(livery,hero) {
     // Aero diffuser fins
     for(let i=0;i<4;i++) a.box(k*(.10+.08*i),.31,1.66,.038,.16,.09,dark);
   }
-  // Sharp low-drag rear wing + neon trailing edge
+  // Sharp low-drag rear wing + bright cyan trailing & leading edge contours
   a.box(0,1.14,1.42,1.98,.10,.40,stealth,-.12);
-  g.box(0,1.18,1.61,1.94,.04,.04,trimCol,-.12);
+  g.box(0,1.19,1.62,2.00,.065,.055,trimCol,-.12);
+  g.box(0,1.14,1.22,1.94,.04,.04,hero?frost:trimCol,-.12);
   // Engine bay telemetry heat-sink & glowing core bar
   a.box(0,.99,.73,.78,.15,.30,gun);
-  g.box(0,1.08,.73,.54,.045,.12,hero?lime:trimCol);
+  g.box(0,1.08,.73,.58,.055,.14,hero?lime:trimCol);
 
   // Pilot suit, steering yoke, gloves, luminous collar
   a.rock(0,.93,.01,.40,.52,.33,stealth,1);
@@ -210,16 +231,26 @@ function createMidnightKart(livery,hero) {
   const glowShell=g.mesh(poster,false);
   rig.add(shell,glowShell);
 
-  // Futuristic angular helmet with luminous horizontal mecha visor
+  // Futuristic angular helmet with luminous wrap-around visor & bright dorsal crown telemetry stripe
   const head=new Batch(), visor=new Batch();
   head.rock(0,0,0,.49,.49,.51,helmet,hero?2:1);
   head.tube(0,-.31,0,.43,.38,.09,dark,18);
-  visor.tube(0,-.23,0,.47,.44,.042,trimCol,18);
+  visor.tube(0,-.22,0,.48,.45,.055,trimCol,18);
+  visor.tube(0,.03,0,.502,.502,.085,hero?cyan:accent,20);
   visor.rock(0,.02,-.24,.51,.17,.37,hero?cyan:accent,1);
-  visor.rock(0,.04,-.36,.46,.075,.25,frost,1);
+  visor.rock(0,.04,-.36,.46,.08,.25,frost,1);
+  for(let j=0;j<14;j++) {
+    const ang=-.30+j*.22, ang2=ang+.225;
+    const pt=(angVal,x)=>{
+      const r=Math.sqrt(.52**2-x*x);
+      return [x,Math.sin(angVal)*r,Math.cos(angVal)*r];
+    };
+    visor.quad(pt(ang,-.062),pt(ang2,-.062),pt(ang2,.062),pt(ang,.062),hero?cyan:accent);
+    visor.quad(pt(ang,-.022),pt(ang2,-.022),pt(ang2,.022),pt(ang,.022),frost);
+  }
   for(const k of [-1,1]) {
     head.tube(k*.48,0,-.06,.12,.12,.06,gun,10,0,0,PI/2);
-    visor.tube(k*.52,0,-.06,.068,.068,.03,rimCol,10,0,0,PI/2);
+    visor.tube(k*.52,0,-.06,.075,.075,.035,rimCol,10,0,0,PI/2);
   }
   const cap=new THREE.Group();
   cap.add(head.mesh(enamel,false),visor.mesh(poster,false));
@@ -312,19 +343,55 @@ function createMidnightKart(livery,hero) {
     rig.add(beam);
   }
 
-  // Hexagonal phase shield dome + cyan energy ring
+  // Hexagonal phase shield dome + cyan energy ring (ONLY active for Phase Shield)
   const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(1.98,1),
     new THREE.MeshBasicMaterial({color:0x00f0ff,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide,wireframe:true}));
   shield.position.y=.79;shield.scale.set(1.06,.74,1.06);rig.add(shield);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.98,.05,6,6),new THREE.MeshBasicMaterial({color:0x00f0ff}));
   ring.rotation.x=PI/2;shield.add(ring);
 
-  // Acid-lime afterburner boost flames
+  // Signal Lock forward target reticle & slipstream pull beams (ONLY active for Signal Lock / magnet)
+  const lock=new THREE.Group();
+  const retBatch=new Batch();
+  // Forward glowing diamond/bracket target reticle (raised cleanly ahead of helmet into chase sightline)
+  for(let i=0;i<4;i++) {
+    const a0=i*PI/2+PI/4, r0=1.22, r1=1.52;
+    const cx=Math.cos(a0)*r0, cy=Math.sin(a0)*r0;
+    retBatch.box(cx,cy,0,.52,.09,.07,i%2?lime:cyan,0,0,a0+PI/2);
+    retBatch.box(Math.cos(a0)*r1,Math.sin(a0)*r1,0,.24,.065,.06,frost,0,0,a0);
+  }
+  // Inner crisp crosshair pips
+  for(const k of [-1,1]) {
+    retBatch.box(k*.52,0,0,.28,.055,.05,lime);
+    retBatch.box(0,k*.52,0,.055,.28,.05,cyan);
+  }
+  const reticle=retBatch.mesh(poster,false);
+  reticle.position.set(0,1.76,-6.8);
+  lock.add(reticle);
+  // Twin forward slipstream lock rails + forward pull chevrons on road plane
+  const beamPull=new Batch();
+  for(const k of [-1,1]) {
+    beamPull.quad([k*.72,.52,-1.75],[k*.82,.52,-1.75],[k*.55,1.62,-6.5],[k*.45,1.62,-6.5],cyan);
+    beamPull.quad([k*.66,.46,-1.75],[k*.72,.46,-1.75],[k*.45,1.58,-6.5],[k*.38,1.58,-6.5],lime);
+  }
+  for(let j=0;j<3;j++) {
+    const z=-2.8-j*1.65, wCh=1.08-j*.12;
+    beamPull.quad([-wCh,.18,z],[0,.18,z-.62],[0,.18,z-.42],[-wCh,.18,z+.20],j===1?lime:cyan);
+    beamPull.quad([wCh,.18,z],[0,.18,z-.62],[0,.18,z-.42],[wCh,.18,z+.20],j===1?lime:cyan);
+  }
+  const lockBeams=beamPull.mesh(new THREE.MeshBasicMaterial({
+    vertexColors:true,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide
+  }),false);
+  lock.add(lockBeams);
+  lock.visible=false;
+  rig.add(lock);
+
+  // Acid-lime afterburner boost flames (~32% tighter so chassis & plate stay clean)
   const fire=new Batch();
   for(const k of [-1,1]) {
-    fire.tube(k*.46,0,.52,.015,.155,1.05,hero?lime:trimCol,8,PI/2);
-    fire.tube(k*.46,0,.22,.065,.14,.44,frost,8,PI/2);
+    fire.tube(k*.46,0,.36,.012,.118,.72,hero?lime:trimCol,8,PI/2);
+    fire.tube(k*.46,0,.15,.052,.108,.30,frost,8,PI/2);
   }
   const jets=fire.mesh(poster,false);jets.position.set(0,.28,1.78);rig.add(jets);
-  return {base,rig,cap,wheels,ribbon,jets,shield,ring,night:true};
+  return {base,rig,cap,wheels,ribbon,jets,shield,ring,lock,night:true};
 }

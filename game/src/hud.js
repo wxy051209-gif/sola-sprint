@@ -48,6 +48,7 @@ class RaceHUD {
     });
     el('item').classList.remove('loaded');
     el('icon').innerHTML='<b>?</b>';
+    label('itemName','');
     for(const btn of document.querySelectorAll('.theme-opt')) {
       const active=btn.dataset.pick===(theme.id||'solar');
       btn.classList.toggle('active',active);
@@ -208,8 +209,13 @@ class RaceHUD {
     if(this.icon!==c.item) {
       this.icon=c.item;
       el('item').classList.toggle('loaded',c.item>=0);
-      if(c.item>=0) el('icon').replaceChildren(this.icons[c.item]);
-      else el('icon').innerHTML='<b>?</b>';
+      if(c.item>=0) {
+        el('icon').replaceChildren(this.icons[c.item]);
+        label('itemName',night?r.theme.items[c.item].name.toUpperCase():'');
+      } else {
+        el('icon').innerHTML='<b>?</b>';
+        label('itemName','');
+      }
     }
     const grid=r.phase==='countdown',end=r.phase==='finish',start=r.phase==='race'&&r.time<.79;
     el('announce').className=grid?'counting':'';
