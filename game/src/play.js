@@ -4,7 +4,7 @@ const ThemeOrder=['solar','midnight','riso'];
 const initialKey=(()=>{
   try {
     const q=new URLSearchParams(location.search).get('theme');
-    if(q && Themes[q]) return q;
+    if(q && Object.hasOwn(Themes,q)) return q;
   } catch {}
   return 'solar';
 })();
@@ -22,7 +22,8 @@ let paused=false,prev=0,bank=0,frameCost=0,frameCount=0;
 const step=1/120;
 
 function selectTheme(key) {
-  if(!Themes[key] || (key===activeThemeKey && race.phase==='menu')) return;
+  document.activeElement?.blur();
+  if(!Object.hasOwn(Themes,key) || (key===activeThemeKey && race.phase==='menu')) return;
   activeThemeKey=key;
   const renderer=view.renderer;
   const low=view.low;

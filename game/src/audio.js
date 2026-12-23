@@ -75,7 +75,7 @@ class MotorAudio {
       const synth=this.night||this.riso;
       const pulse=synth && live ? (this.riso ? .026+.012*Math.sin(t*13) : .032+.014*Math.sin(t*10.5)) : 0;
       const notes=this.riso?[110,130.8,146.8,130.8,98,110]:[55,55,65.4,49];
-      this.pad.frequency.setTargetAtTime(notes[Math.floor(t*(this.riso?1.6:.75))%notes.length],t,.06);
+      this.pad.frequency.setTargetAtTime(notes[Math.floor(t*(this.riso?1.6:.75))%notes.length],t,this.riso?.06:.08);
       this.padFilter.frequency.setTargetAtTime((this.riso?360:180)+c.v*5.5,t,.08);
       this.padGain.gain.setTargetAtTime(pulse,t,.06);
     }

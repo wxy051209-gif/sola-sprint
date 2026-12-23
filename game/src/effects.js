@@ -126,15 +126,22 @@ class Effects {
     this.list=[];
     this.rnd=seeded(183);
     this.shapes=[
-      new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),enamel.clone(),128),
+      new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),theme.riso?new THREE.MeshBasicMaterial({transparent:true,opacity:.92,depthWrite:false}):enamel.clone(),128),
       new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial(),220),
       new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.28,.02),new THREE.MeshBasicMaterial(),340)
     ];
-    Object.assign(this.shapes[0].material,{vertexColors:false,transparent:true,opacity:.83,depthWrite:false,side:THREE.FrontSide});
+    if(!theme.riso) Object.assign(this.shapes[0].material,{vertexColors:false,transparent:true,opacity:.83,depthWrite:false,side:THREE.FrontSide});
     for(const m of this.shapes) {m.frustumCulled=false; m.count=0;scene.add(m);}
     this.transform=new THREE.Object3D();
     this.clock=0;
     this.pickupBurst=-1;
+  }
+  dispose() {
+    for(const m of this.shapes) {
+      m.geometry.dispose();
+      m.material.dispose();
+      if(typeof m.dispose==='function') m.dispose();
+    }
   }
   update(dt,c,kart,phase) {
     const {effects:e,hud}=this.theme;
@@ -166,10 +173,11 @@ class Effects {
         const forward=new Vec(0,0,1).applyQuaternion(kart.base.quaternion);
         const right=new Vec(1,0,0).applyQuaternion(kart.base.quaternion);
         if(drift) {
-          this.list.push({kind:0,pos:pos.clone(),vel:forward.clone().multiplyScalar(-c.v*.48)
-            .addScaledVector(right,k*rnd()*4.2).add(new Vec(0,.6+rnd()*1.9,0)),
-            size:this.theme.riso?(.22+rnd()*.28):(.112+rnd()*.192),
-            life:this.theme.riso?(.38+rnd()*.34):(.27+rnd()*.29),color:e.smoke});
+          this.list.push({kind:0,pos:pos.clone(),vel:forward.clone().multiplyScalar(-c.v*.5)
+            .addScaledVector(right,k*rnd()*4).add(new Vec(0,.5+rnd()*1.7,0)),
+            size:this.theme.riso?(.15+rnd()*.16):(.112+rnd()*.192),
+            life:this.theme.riso?(.30+rnd()*.24):(.27+rnd()*.29),
+            color:this.theme.riso?(rnd()<.78?'#F6EFE0':'#EFE2C4'):e.smoke});
         }
         const sparkCount=this.theme.night?2:this.theme.riso?2:3;
         for(let j=0;j<sparkCount;j++) {

@@ -214,11 +214,12 @@ function risoSky(scene,theme) {
   }
   scene.add(meadows.mesh(poster,false));
 
-  // Layered flat Prussian-blue mountain ranges around the horizon with crisp charcoal outlines
+  // Layered 3-tone Prussian-blue mountain ranges around the horizon with crisp charcoal outlines
   const hills=new Batch();
   const layers=[
-    {r:268,count:26,hLo:26,hHi:44,col:'#3B7394'},
-    {r:338,count:24,hLo:44,hHi:72,col:'#1E4E79'}
+    {r:245,count:26,hLo:18,hHi:32,col:'#6493AF'},
+    {r:292,count:24,hLo:32,hHi:52,col:'#31678F'},
+    {r:352,count:22,hLo:52,hHi:82,col:'#163C61'}
   ];
   for(const layer of layers) {
     for(let i=0;i<layer.count;i++) {

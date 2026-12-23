@@ -134,7 +134,9 @@ function place(obj,p,rise=0) {
 function partitionScenery(scene) {
   const blocks=[];
   for(const mesh of [...scene.children]) {
-    if(!mesh.isMesh || ![poster,enamel].includes(mesh.material)) continue;
+    if(!mesh.isMesh) continue;
+    const isOutline=mesh.material && mesh.material.side===THREE.BackSide && !mesh.geometry.attributes.color;
+    if(!isOutline && ![poster,enamel].includes(mesh.material)) continue;
     const {position,color}=mesh.geometry.attributes;
     if(position.count<8000)continue;
     const buckets=new Map();
@@ -144,12 +146,22 @@ function partitionScenery(scene) {
       const b=buckets.get(key);
       for(let j=i;j<i+3;j++) {
         b.points.push(position.getX(j),position.getY(j),position.getZ(j));
-        b.rgb.push(color.getX(j),color.getY(j),color.getZ(j));
+        if(color) b.rgb.push(color.getX(j),color.getY(j),color.getZ(j));
       }
     }
     for(const b of buckets.values()) {
-      const sub=b.mesh(mesh.material,mesh.receiveShadow);
-      sub.castShadow=mesh.castShadow;scene.add(sub);
+      let sub;
+      if(isOutline) {
+        const g=new THREE.BufferGeometry();
+        g.setAttribute('position',new THREE.Float32BufferAttribute(b.points,3));
+        g.computeBoundingSphere();
+        sub=new THREE.Mesh(g,mesh.material);
+        sub.castShadow=sub.receiveShadow=false;
+      } else {
+        sub=b.mesh(mesh.material,mesh.receiveShadow);
+        sub.castShadow=mesh.castShadow;
+      }
+      scene.add(sub);
       blocks.push(sub);
     }
     scene.remove(mesh);

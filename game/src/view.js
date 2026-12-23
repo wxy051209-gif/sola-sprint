@@ -58,7 +58,10 @@ class ChaseView {
   }
   dispose() {
     window.removeEventListener('resize',this.onResize);
+    if(this.sun?.shadow?.dispose) this.sun.shadow.dispose();
+    if(this.fx?.dispose) this.fx.dispose();
     this.scene.traverse(o=>{
+      if(o.isInstancedMesh && typeof o.dispose==='function') o.dispose();
       if(o.geometry) o.geometry.dispose();
       if(o.material) {
         const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -70,6 +73,7 @@ class ChaseView {
         }
       }
     });
+    if(this.renderer?.renderLists?.dispose) this.renderer.renderLists.dispose();
   }
   simplify() {
     if(this.low)return;

@@ -255,12 +255,13 @@ class RaceHUD {
     standings.replaceChildren();
     const order=(r.finalOrder.length?r.finalOrder:r.order).slice().sort((a,b)=>
       (a.finalRank||a.rank)-(b.finalRank||b.rank));
-    let shownTime=c.finish;
+    const leaderTime=order.length?(order[0].finalTime||order[0].finish||r.time):c.finish;
+    let shownTime=leaderTime;
     order.forEach((car,index)=>{
       const row=document.createElement('div');
       const time=car.finalTime||car.finish||r.time;
-      shownTime=index===0?time:Math.max(time,shownTime+.01);
-      const delta=Math.max(0,shownTime-c.finish);
+      shownTime=index===0?leaderTime:Math.max(time,shownTime+.01);
+      const delta=Math.max(0,shownTime-leaderTime);
       const badgeColor=night?(car.livery[4]||'#00F0FF'):car.livery[2];
       row.className=car===c?'current':'';
       row.innerHTML='<b class="standing-rank">'+(index+1)+'</b>'+
@@ -299,7 +300,10 @@ class RaceHUD {
     } else {
       fill.style.background=c.drift?(c.charge>=1.15?'#ff602c':c.charge>=.48?'#ffdf33':'#fff7e6'):hot?'var(--mint)':'var(--gold)';
     }
-    label('power',c.finish?'':c.drift?(c.charge>=1.15?'SUPER DRIFT':c.charge>=.48?'RELEASE  »':'DRIFT'):c.magnet?(night?'SIGNAL LOCK':riso?'DRAFT TOW':'MAG PULL'):hot?(night?'OVERCLOCK':riso?'OVERPRINT TURBO':'BOOST'):c.shield?'SHIELD  '+Math.ceil(c.shield):'');
+    const rawPower=c.finish?'':c.drift?(c.charge>=1.15?'SUPER DRIFT':c.charge>=.48?'RELEASE  »':'DRIFT'):c.magnet?(night?'SIGNAL LOCK':riso?'DRAFT TOW':'MAG PULL'):hot?(night?'OVERCLOCK':riso?'OVERPRINT TURBO':'BOOST'):c.shield?'SHIELD  '+Math.ceil(c.shield):'';
+    const grid=r.phase==='countdown',end=r.phase==='finish',start=r.phase==='race'&&r.time<.79;
+    const toastText=r.notice && !end&&!start?r.note:'';
+    label('power',toastText && rawPower===toastText?'':rawPower);
     if(this.icon!==c.item) {
       this.icon=c.item;
       el('item').classList.toggle('loaded',c.item>=0);
@@ -311,12 +315,11 @@ class RaceHUD {
         label('itemName','');
       }
     }
-    const grid=r.phase==='countdown',end=r.phase==='finish',start=r.phase==='race'&&r.time<.79;
     el('announce').className=grid?'counting':'';
     label('word',grid?Math.min(3,Math.ceil(r.count)):start?'GO!':end?'FINISH!':'');
     label('above',end?c.rank+suffix(c.rank).toUpperCase()+' PLACE':'');
     label('below',end?clockText(c.finish):'');
-    label('toast',r.notice && !end&&!start?r.note:'');
+    label('toast',toastText);
     el('grade').style.backgroundColor=r.flash?(night?'rgba(255,42,109,'+r.flash+')':riso?'rgba(230,59,46,'+r.flash+')':'rgba(255,66,21,'+r.flash+')'):'';
     this.drawMap();
   }

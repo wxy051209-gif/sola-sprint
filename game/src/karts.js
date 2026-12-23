@@ -540,11 +540,18 @@ function createRisoKart(livery,hero) {
     sideR.rotation.y=k*PI/2;
   }
 
-  // Hard graphic Risograph halftone-ink underbody shadow
+  // Hard graphic Risograph halftone-dot ink underbody shadow
   const shadowTex=graphic(128,128,ctx=>{
     ctx.clearRect(0,0,128,128);
-    ctx.fillStyle='rgba(28,27,26,0.52)';
-    ctx.beginPath();ctx.ellipse(64,64,46,56,0,0,TAU);ctx.fill();
+    ctx.fillStyle='rgba(28,27,26,0.34)';
+    ctx.beginPath();ctx.ellipse(64,64,44,54,0,0,TAU);ctx.fill();
+    ctx.fillStyle='rgba(28,27,26,0.58)';
+    for(let y=12;y<118;y+=8) for(let x=16;x<112;x+=8) {
+      const dx=(x-64)/48, dy=(y-64)/58;
+      if(dx*dx+dy*dy<=1) {
+        ctx.beginPath();ctx.arc(x,y,2.3,0,TAU);ctx.fill();
+      }
+    }
   });
   const blob=placard(shadowTex,3.5,4.9,.18,.045,.12,rig);
   blob.rotation.x=-PI/2;

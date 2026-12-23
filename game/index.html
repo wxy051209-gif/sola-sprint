@@ -32,6 +32,12 @@
         </button>
       </div>
       <button class="primary" id="start">Start race <b>»</b></button>
+      <div class="keystrip" aria-label="Driving controls">
+        <span><kbd>WASD</kbd> Steer</span>
+        <span><kbd>SPACE</kbd> Drift Boost</span>
+        <span><kbd>SHIFT</kbd> Item</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Theme</span>
+      </div>
       <div class="hint"><kbd>ENTER</kbd> TO START <span> / </span> <button id="how">How to play</button></div>
     </section>
     <div id="hud">
@@ -44,6 +50,13 @@
       <div id="announce"><small id="above"></small><b id="word"></b><small id="below"></small></div>
       <div id="toast"></div>
       <canvas id="map" width="428" height="336" aria-label="Circuit map"></canvas>
+      <div id="controlsBar" aria-hidden="true">
+        <span><kbd>WASD</kbd> STEER</span>
+        <i>•</i>
+        <span><kbd>SPACE</kbd> DRIFT BOOST</span>
+        <i>•</i>
+        <span><kbd>SHIFT</kbd> ITEM</span>
+      </div>
       <div id="speed">
         <canvas id="tacho" width="240" height="240" aria-label="Mechanical tachometer"></canvas>
         <div class="speed-digital"><strong id="velocity">000</strong> <b>KM/H</b></div>
