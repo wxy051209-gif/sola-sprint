@@ -20,7 +20,7 @@ let activeThemeKey=initialKey;
 let activeDifficulty=initialDiff;
 let activePlayers=initialPlayers;
 let circuit=new Circuit(Themes[activeThemeKey]);
-let race=new Race(circuit,event=>audio.event(event),{difficulty:activeDifficulty,players:activePlayers});
+let race=new Race(circuit,(event,detail)=>audio.event(event,detail),{difficulty:activeDifficulty,players:activePlayers,dynamicBoxes:true});
 let view=new ChaseView(el('world'),race);
 const hud=new RaceHUD(race);
 audio.setTheme(race.theme);
@@ -34,7 +34,7 @@ function rebuildSession(key,fromUser=false) {
   const low=view.low;
   view.dispose();
   circuit=new Circuit(Themes[key]);
-  race=new Race(circuit,event=>audio.event(event),{difficulty:activeDifficulty,players:activePlayers});
+  race=new Race(circuit,(event,detail)=>audio.event(event,detail),{difficulty:activeDifficulty,players:activePlayers,dynamicBoxes:true});
   view=new ChaseView(el('world'),race,renderer);
   if(low) view.simplify();
   hud.applyTheme(race);

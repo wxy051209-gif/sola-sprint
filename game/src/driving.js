@@ -22,8 +22,9 @@ function makeRacer(livery,id,players=1) {
 
 function releaseDrift(race,c) {
   if(c.charge>=.48) {
-    c.boost=Math.max(c.boost,c.charge>=1.15?1.52:.84);
-    race.signal(c,'burst',c.charge>=1.15?'SUPER BOOST':'DRIFT BOOST');
+    const superBoost=c.charge>=1.15;
+    c.boost=Math.max(c.boost,superBoost?1.52:.84);
+    race.signal(c,superBoost?'superBoost':'driftBoost',superBoost?'SUPER BOOST':'DRIFT BOOST');
   }
   c.drift=0;
   c.charge=0;
@@ -49,8 +50,11 @@ function drive(race,c,input,dt) {
   if(c.drift) {
     if(!input.drift || c.v<10 || c.spin) releaseDrift(race,c);
     else {
+      const prevCharge=c.charge;
       const load=Math.max(0,c.drift*bend*32);
       c.charge=Math.min(1.6,c.charge+dt*(.24+.74*Math.min(1.2,load)+.18*Math.abs(c.steer)));
+      if(prevCharge<.48 && c.charge>=.48) race.signal(c,'charge1');
+      if(prevCharge<1.15 && c.charge>=1.15) race.signal(c,'charge2');
       if(c.charge===1.6) releaseDrift(race,c);
     }
   }
@@ -91,7 +95,7 @@ function drive(race,c,input,dt) {
       c.kick=-side*3.1;
       c.charge=0; c.drift=0;
       c.boost=0;
-      race.signal(c,'hit');
+      race.signal(c,'wall');
     }
     c.wall=.42;
     c.angle=-side*.115;
@@ -119,8 +123,8 @@ function resolveContact(race,a,b) {
   leader.v+=impact*.19;
   a.kick=-dir*3.2; b.kick=dir*3.2;
   a.bump=b.bump=.38;
-  if(race.isHuman ? race.isHuman(a) : !a.id) race.signal(a,'tap');
-  else if(race.isHuman ? race.isHuman(b) : !b.id) race.signal(b,'tap');
+  if(race.isHuman ? race.isHuman(a) : !a.id) race.signal(a,'bump');
+  else if(race.isHuman ? race.isHuman(b) : !b.id) race.signal(b,'bump');
 }
 
 // Opponents anticipate bends and change their line for other cars and hazards.

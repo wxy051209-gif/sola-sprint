@@ -207,6 +207,29 @@ function buildPort(scene,track) {
     b.tri([.18,8.5,0],[.18,1.95,0],[3.2,1.95,0],hull===c.stripe?'#ffc752':c.stripe);
     b.rock(0,.02,0,6.1,.04,2.45,'#d7f9e5');
   }
+  // Sunlit coastal promenade lamp-posts with warm amber lanterns & seaside café terraces
+  for(let i=0;i<18;i++) {
+    const u=(i+.35)/18;
+    const side=i%2?1:-1;
+    const p=track.sample(u*L,side*9.95);
+    b.road(p,0,-side*.15);
+    b.tube(0,2.35,0,.07,.12,4.7,c.shadow,6);
+    b.box(0,.28,0,.46,.56,.46,c.wall);
+    b.box(-side*.42,4.62,0,.92,.1,.1,c.shadow);
+    b.tube(-side*.78,4.35,0,.22,.16,.44,'#FFE38A',6);
+    b.box(-side*.78,4.62,0,.38,.12,.38,c.shadow);
+  }
+  for(const u of [.085,.215,.345,.555,.785]) {
+    const p=track.sample(u*L,-11.8);
+    b.road(p,0,PI/2);
+    b.box(0,.16,0,7.2,.32,3.4,'#EBD7B7');
+    for(const tx of [-2.2,0,2.2]) {
+      b.tube(tx,.56,0,.48,.48,.12,c.wall,8);
+      b.tube(tx,.3,0,.06,.08,.52,c.shadow,6);
+    }
+    parasol(-2.2,.2,0);
+    parasol(2.2,.2,0);
+  }
   // Primary-color geometric markers make the Bauhaus language legible at a
   // glance without turning the coastal architecture into a billboard wall.
   for(const [u,side,shape,color] of set.bauhaus) {

@@ -508,4 +508,94 @@ test('two-player-mode-independent-controls-pickup-and-finish', () => {
   assert.equal(race.finalOrder.length, 8);
 });
 
-console.log('ALL 15 TESTS PASSED');
+// 16. Non-fixed dynamic item crate placement & per-lap rotation (anti-memorization).
+test('dynamic-crate-rotation-and-anti-memorization', () => {
+  const { race: rA } = makeRace(Riso, { dynamicBoxes: true, boxSeed: 101 });
+  const { race: rB } = makeRace(Riso, { dynamicBoxes: true, boxSeed: 202 });
+  const sig = r => r.boxes.map(b => `${b.s.toFixed(1)}:${b.d.toFixed(2)}`).join('|');
+  assert.notEqual(sig(rA), sig(rB), 'different races with dynamicBoxes must vary crate positions');
+
+  go(rA);
+  const lap1Sig = sig(rA);
+  const lap1Revs = rA.boxes.map(b => b.rev);
+  // Advance player across start/finish line into lap 2 while keeping all cars away from pickup rows
+  const L = rA.track.length, p = rA.player;
+  rA.cars.forEach((c, idx) => { if (idx) c.s = L - 8; });
+  p.s = L - 1.2; p.d = 0; p.v = 26; p.angle = 0;
+  step(rA, 16, { gas: true, brake: false, turn: 0, drift: false });
+  assert.equal(p.lap, 2);
+  assert.notEqual(sig(rA), lap1Sig, 'crates must rotate layout on lap transition');
+  assert.ok(rA.boxes.some((b, i) => b.rev > lap1Revs[i]), 'rotated crates must bump rev for view sync');
+
+  // Verify player can still reliably collect a dynamically rotated crate via Race.step()
+  const targetBox = rA.boxes[0];
+  p.item = -1; p.s = L + targetBox.s - 2.6; p.d = targetBox.d; p.v = 26; p.angle = 0;
+  for (let i = 0; i < 40 && p.item === -1; i++) {
+    p.d = targetBox.d;
+    rA.step({ gas: true, brake: false, turn: 0, drift: false }, DT);
+  }
+  assert.ok(p.item >= 0, 'player must reliably collect rotated crate on lap 2');
+});
+
+// 17. Distinct SFX event routing for all 4 items, collisions, walls, drift tiers, and laps.
+test('distinct-sfx-events-for-items-collisions-and-laps', () => {
+  const events = [];
+  const race = new Race(new Circuit(Midnight), (sfx, detail) => events.push([sfx, detail]));
+  go(race);
+  const p = race.player;
+  // All 4 item pickups + uses emit distinct detail ids 0..3
+  for (let itemId = 0; itemId < 4; itemId++) {
+    p.item = itemId;
+    race.signal(p, 'pickup', 'TEST', itemId);
+    race.use(p);
+  }
+  for (let itemId = 0; itemId < 4; itemId++) {
+    assert.ok(events.some(([s, d]) => s === 'pickup' && d === itemId), `missing pickup detail ${itemId}`);
+    assert.ok(events.some(([s, d]) => s === 'use' && d === itemId), `missing use detail ${itemId}`);
+  }
+  // Shield block vs trap hit
+  p.safe = 0; p.shield = 10;
+  race.traps.push({ s: p.s, d: p.d, owner: 1, life: 10 });
+  race.collect(p, DT);
+  assert.ok(events.some(([s]) => s === 'shieldBlock'), 'missing shieldBlock SFX');
+  p.safe = 0; p.shield = 0; p.v = 20;
+  race.traps.push({ s: p.s, d: p.d, owner: 1, life: 10 });
+  race.collect(p, DT);
+  assert.ok(events.some(([s]) => s === 'trapHit'), 'missing trapHit SFX');
+
+  // Kart-to-kart bump
+  p.spin = 0; p.bump = 0; race.cars[1].bump = 0;
+  p.s = 80; p.d = 0; p.v = 28;
+  race.cars[1].s = 81.2; race.cars[1].d = 0.6; race.cars[1].v = 20;
+  step(race, 2, { gas: true, brake: false, turn: 0, drift: false });
+  assert.ok(events.some(([s]) => s === 'bump'), 'missing kart bump SFX');
+
+  // Wall scrape
+  p.wall = 0; p.s = 120; p.d = Midnight.halfWidth - 0.5; p.angle = 0.25; p.v = 25;
+  step(race, 3, { gas: true, brake: false, turn: 1, drift: false });
+  assert.ok(events.some(([s]) => s === 'wall'), 'missing wall scrape SFX');
+
+  // Drift slide + charge1 + charge2 + superBoost
+  race.boxes = []; race.pads = [];
+  p.wall = 0; p.spin = 0; p.s = 0; p.d = 0; p.angle = 0; p.v = 28; p.drift = 0; p.charge = 0;
+  for (let i = 0; i < 600 && p.charge < 1.2; i++) {
+    p.d = 0;
+    step(race, 1, { gas: true, brake: false, turn: 1, drift: true });
+  }
+  step(race, 1, { gas: true, brake: false, turn: 0, drift: false });
+  assert.ok(events.some(([s]) => s === 'slide'), 'missing slide SFX');
+  assert.ok(events.some(([s]) => s === 'charge1'), 'missing charge1 SFX');
+  assert.ok(events.some(([s]) => s === 'charge2'), 'missing charge2 SFX');
+  assert.ok(events.some(([s]) => s === 'superBoost'), 'missing superBoost SFX');
+
+  // Lap 2 + Final Lap distinct events
+  const L = race.track.length;
+  p.lap = 1; p.s = L - 1; p.v = 25; p.d = 0; p.angle = 0;
+  step(race, 15, { gas: true, brake: false, turn: 0, drift: false });
+  p.s = 2 * L - 1; p.v = 25; p.d = 0; p.angle = 0;
+  step(race, 15, { gas: true, brake: false, turn: 0, drift: false });
+  assert.ok(events.some(([s]) => s === 'lap'), 'missing lap SFX');
+  assert.ok(events.some(([s]) => s === 'finalLap'), 'missing finalLap SFX');
+});
+
+console.log('ALL 17 TESTS PASSED');

@@ -105,6 +105,24 @@ function buildMidnightWorld(scene, track) {
     glow.box(0, 21.4, 0, .42, .42, .42, c.magenta);
   }
 
+  // Flanking vertical telemetry data-column monoliths along key night sectors
+  for (const [u, side, accent] of [
+    [.06, -1, c.cyan], [.11, 1, c.lime], [.24, -1, c.cyan],
+    [.37, 1, c.magenta], [.52, -1, c.lime], [.68, 1, c.cyan], [.84, -1, c.magenta]
+  ]) {
+    const p = track.sample(u * L, side * (w + 4.4));
+    frame.road(p, -.4);
+    glow.road(p, -.4);
+    subtle.road(p, -.4);
+    frame.box(0, 4.6, 0, .95, 9.2, .95, '#13213A');
+    frame.box(0, .7, 0, 1.45, 1.4, 1.45, '#1B2E4E');
+    glow.box(-side * .49, 4.9, 0, .08, 6.8, .22, accent);
+    for (let k = 0; k < 5; k++) {
+      subtle.box(0, 2.2 + k * 1.35, .5, .58, .12, .05, k === 4 ? c.lime : c.cyan);
+    }
+    glow.box(0, 9.45, 0, .36, .36, .36, accent);
+  }
+
   scene.add(frame.mesh(enamel, false));
   scene.add(subtle.mesh(poster, false));
   scene.add(glow.mesh(poster, false));

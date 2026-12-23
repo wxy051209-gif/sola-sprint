@@ -80,17 +80,157 @@ class MotorAudio {
   }
   tone(hz,to,time,volume,delay=0,wave='sine') {
     const a=this.ctx,osc=a.createOscillator(),gain=a.createGain(),t=a.currentTime+delay;
-    osc.type=wave;osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(to,t+time);
+    osc.type=wave;osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+time);
     gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.009);
     gain.gain.exponentialRampToValueAtTime(.0001,t+time);
-    osc.connect(gain);gain.connect(this.out);osc.start(t);osc.stop(t+time+.01);
+    osc.connect(gain);gain.connect(this.out);osc.start(t);osc.stop(t+time+.012);
   }
-  event(event) {
-    if(!this.ctx||this.muted)return;
-    const notes={count:[523],go:[1047,1568],pickup:[740,988,1480],use:[880,1320],lap:[784,1047,1318],finish:[523,659,784,1047,1318,1568,2093]};
-    if(notes[event]) notes[event].forEach((n,i)=>this.tone(n,n*1.013,event==='finish'?.69:.36,.224,i*(event==='finish'?.106:.067),'triangle'));
-    if(event==='burst') this.tone(138,945,.54,.097,0,'sawtooth');
-    if(event==='hit'||event==='tap') this.tone(155,30,.27,event==='hit'?.32:.13,0,'triangle');
+  sfxNoise(dur,vol,freq,endFreq,type='bandpass',q=1.6,delay=0) {
+    const a=this.ctx,t=a.currentTime+delay;
+    const src=a.createBufferSource(),flt=a.createBiquadFilter(),g=a.createGain();
+    src.buffer=this.noiseBuf;
+    flt.type=type; flt.frequency.setValueAtTime(freq,t);
+    if(endFreq && endFreq!==freq) flt.frequency.exponentialRampToValueAtTime(Math.max(40,endFreq),t+dur);
+    flt.Q.setValueAtTime(q,t);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(vol,t+Math.min(.012,dur*.2));
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(flt);flt.connect(g);g.connect(this.out);
+    src.start(t);src.stop(t+dur+.02);
+  }
+  event(event,detail=-1) {
+    if(!this.ctx||this.muted||this.volume<=.001)return;
+    // Distinct per-item pickup chimes (0:boost, 1:shield, 2:trap, 3:magnet)
+    if(event==='pickup') {
+      if(detail===0) {
+        [587.3,880,1318.5].forEach((n,i)=>this.tone(n,n*1.04,.16,.18,i*.048,'sawtooth'));
+        this.tone(1760,2093,.22,.12,.11,'triangle');
+      } else if(detail===1) {
+        [659.3,987.8,1480,1975.5].forEach((n,i)=>this.tone(n,n*1.008,.28,.16,i*.042,'sine'));
+      } else if(detail===2) {
+        this.tone(493.9,370,.11,.19,0,'square');
+        this.tone(370,554.4,.16,.19,.075,'triangle');
+        this.tone(659.3,587.3,.12,.13,.15,'square');
+      } else if(detail===3) {
+        [440,659.3,1174.7].forEach((n,i)=>{
+          this.tone(n,n*1.12,.2,.14,i*.052,'triangle');
+          this.tone(n*1.01,n*1.14,.2,.1,i*.052,'sine');
+        });
+      } else {
+        [740,988,1480].forEach((n,i)=>this.tone(n,n*1.013,.28,.2,i*.06,'triangle'));
+      }
+      return;
+    }
+    // Distinct per-item activation SFX
+    if(event==='use') {
+      if(detail===0) {
+        // Turbo jet boost ignition
+        this.tone(145,980,.46,.14,0,'sawtooth');
+        this.tone(290,1320,.34,.11,.03,'triangle');
+        this.sfxNoise(.42,.17,620,2900,'bandpass',1.1,0);
+      } else if(detail===1) {
+        // Energy shield dome deploy
+        this.tone(392,784,.36,.16,0,'sine');
+        this.tone(587.3,1174.7,.4,.14,.04,'triangle');
+        this.tone(1174.7,1568,.44,.1,.09,'sine');
+      } else if(detail===2) {
+        // Mechanical trap drop behind kart
+        this.tone(340,128,.16,.22,0,'triangle');
+        this.tone(620,240,.09,.12,.02,'square');
+        this.sfxNoise(.08,.11,1400,450,'bandpass',2.2,0);
+      } else if(detail===3) {
+        // Electromagnetic signal-lock / draft tow pulse
+        [523.3,698.5,1046.5].forEach((n,i)=>this.tone(n,n*1.26,.19,.13,i*.055,'triangle'));
+        this.tone(165,246.9,.38,.12,0,'sawtooth');
+      } else {
+        [880,1320].forEach((n,i)=>this.tone(n,n*1.01,.28,.18,i*.06,'triangle'));
+      }
+      return;
+    }
+    // Item hit & shield deflection
+    if(event==='trapHit') {
+      this.sfxNoise(.28,.2,2500,820,'bandpass',2.4,0);
+      this.tone(390,74,.38,.26,0,'sawtooth');
+      this.tone(220,52,.34,.22,.05,'triangle');
+      return;
+    }
+    if(event==='shieldBlock') {
+      this.tone(1568,2093,.24,.18,0,'sine');
+      this.tone(1046.5,1318.5,.3,.16,.03,'triangle');
+      this.sfxNoise(.12,.09,3200,5400,'highpass',1.2,0);
+      return;
+    }
+    // Kart-to-kart bumper collision vs wall scrape
+    if(event==='bump'||event==='tap') {
+      this.tone(195,58,.15,.26,0,'sine');
+      this.tone(760,410,.09,.12,0,'triangle');
+      this.sfxNoise(.07,.13,1200,520,'bandpass',1.8,0);
+      return;
+    }
+    if(event==='wall'||event==='hit') {
+      this.tone(150,34,.26,.3,0,'sawtooth');
+      this.sfxNoise(.2,.18,1180,420,'bandpass',1.3,0);
+      return;
+    }
+    // Drift initiation, charge tier dings, drift/super/pad/launch boosts
+    if(event==='slide') {
+      this.sfxNoise(.08,.09,920,1480,'bandpass',2.2,0);
+      return;
+    }
+    if(event==='charge1') {
+      this.tone(698.5,880,.12,.11,0,'sine');
+      return;
+    }
+    if(event==='charge2') {
+      this.tone(987.8,1318.5,.15,.14,0,'triangle');
+      this.tone(1318.5,1760,.16,.1,.035,'sine');
+      return;
+    }
+    if(event==='driftBoost'||event==='burst') {
+      this.tone(160,820,.36,.11,0,'sawtooth');
+      this.sfxNoise(.28,.13,700,2200,'bandpass',1.1,0);
+      return;
+    }
+    if(event==='superBoost') {
+      this.tone(145,1040,.5,.14,0,'sawtooth');
+      this.tone(290,1480,.42,.11,.03,'triangle');
+      this.sfxNoise(.42,.18,640,3100,'bandpass',1.0,0);
+      return;
+    }
+    if(event==='slipstream') {
+      this.tone(320,1240,.32,.11,0,'triangle');
+      this.sfxNoise(.26,.12,1100,3400,'bandpass',1.4,0);
+      return;
+    }
+    if(event==='launch') {
+      this.tone(240,1180,.36,.13,0,'sawtooth');
+      this.sfxNoise(.26,.12,900,2800,'bandpass',1.2,0);
+      return;
+    }
+    // Countdown, GO, Lap, Final Lap, Finish fanfare
+    if(event==='count') {
+      const base=detail===1?622.3:detail===2?554.4:523.3;
+      this.tone(base,base*1.008,.26,.22,0,'triangle');
+      this.tone(base*2,base*2.01,.18,.08,0,'sine');
+      return;
+    }
+    if(event==='go') {
+      [1046.5,1568,2093].forEach((n,i)=>this.tone(n,n*1.015,.44,.2,i*.035,'triangle'));
+      this.tone(523.3,523.3,.46,.14,0,'sawtooth');
+      return;
+    }
+    if(event==='lap') {
+      [784,1046.5,1318.5].forEach((n,i)=>this.tone(n,n*1.01,.32,.2,i*.065,'triangle'));
+      return;
+    }
+    if(event==='finalLap') {
+      [880,1046.5,1318.5,1760].forEach((n,i)=>this.tone(n,n*1.015,.36,.22,i*.062,'sawtooth'));
+      return;
+    }
+    if(event==='finish') {
+      [523.3,659.3,784,1046.5,1318.5,1568,2093].forEach((n,i)=>this.tone(n,n*1.013,.68,.21,i*.092,'triangle'));
+      this.tone(261.6,261.6,.85,.12,.15,'sine');
+    }
   }
   // Procedural synth voices for the 3 scene BGMs (all 100% offline Web Audio)
   voice(t,hz,dur,vol,wave='triangle',cutoff=2200,dest=this.bgmBus,detune=0) {

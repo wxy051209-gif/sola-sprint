@@ -381,7 +381,10 @@ class RaceHUD {
       document.body.dataset.phase=r.phase;
       if(r.phase==='results')this.results();
     }
-    if(r.phase==='menu'||r.phase==='results')return;
+    if(r.phase==='menu'||r.phase==='results') {
+      const sl=el('speedLines'); if(sl) sl.style.opacity='0';
+      return;
+    }
     const grid=r.phase==='countdown',end=r.phase==='finish',start=r.phase==='race'&&r.time<.79;
     this.drawPlayerPanel(c,{rank:'rank',suffix:'suffix',lap:'lap',elapsed:'elapsed',velocity:'velocity',fill:'fill',power:'power',item:'item',icon:'icon',itemName:'itemName',toast:'toast',grade:'grade'},'icon',this.tacho,grid,end,start);
     if(c2) {
@@ -391,6 +394,13 @@ class RaceHUD {
     label('word',grid?Math.min(3,Math.ceil(r.count)):start?'GO!':end?'FINISH!':'');
     label('above',end?(c2?'P1 #'+c.rank+' · P2 #'+c2.rank:c.rank+suffix(c.rank).toUpperCase()+' PLACE'):'');
     label('below',end?clockText(c.finish||r.time):'');
+    const sl=el('speedLines');
+    if(sl) {
+      const fast=(c.boost>0||c.magnet>0)||(c2&&(c2.boost>0||c2.magnet>0));
+      const topV=c2?Math.max(c.v,c2.v):c.v;
+      const alpha=r.phase==='race'&&fast?clamp((topV-26)/14,0,1)*.52:0;
+      sl.style.opacity=alpha.toFixed(3);
+    }
     this.drawMap();
   }
 }

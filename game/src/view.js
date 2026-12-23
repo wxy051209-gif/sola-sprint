@@ -51,9 +51,11 @@ class ChaseView {
       return sp;
     });
     const makeCrate=theme.night?midnightPickupCrate:theme.riso?risoPickupCrate:pickupCrate;
+    this.crateRev=[];
     this.crates=race.boxes.map((box,i)=>{
       const model=i?this.crate.clone():this.crate=makeCrate();
       place(model,track.sample(box.s,box.d),.08);
+      this.crateRev[i]=box.rev||0;
       scene.add(model);return model;
     });
     this.hazards=[];
@@ -179,6 +181,10 @@ class ChaseView {
     this.sky.position.copy(camera.position);
     for(let i=0;i<race.boxes.length;i++) {
       const o=race.boxes[i],m=this.crates[i];
+      if((o.rev||0)!==this.crateRev[i]) {
+        place(m,track.sample(o.s,o.d),.08);
+        this.crateRev[i]=o.rev||0;
+      }
       const gap=track.gap(c.s,o.s);
       const boxLap=Math.max(1,Math.floor((c.s+gap)/track.length)+1);
       m.visible=!menu && o.claims[c.id]!==boxLap && gap>-3 && gap<144;

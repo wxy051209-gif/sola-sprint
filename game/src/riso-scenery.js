@@ -184,6 +184,33 @@ function buildRisoWorld(scene, track) {
   props.box(0, .92, 0, 1.45, 1.85, .58, '#EFE6D1');
   props.box(0, 1.98, 0, 1.56, .24, .66, c.vermilion);
 
+  // Vintage 1970s 2-story timber-and-stone Timekeeper's Race Control Tower beside start straight
+  const pTower = track.sample(.978 * L, w + 7.4);
+  props.road(pTower, 0, -PI / 2);
+  props.box(0, 2.4, 0, 7.2, 4.8, 5.4, '#EFE6D1');
+  props.box(0, 5.0, 0, 8.0, .36, 6.2, c.ink);
+  props.box(0, 7.1, 0, 6.2, 3.8, 4.4, c.paper);
+  props.box(0, 7.3, 2.24, 5.2, 1.55, .1, c.blue);
+  props.box(0, 9.3, 0, 7.1, .42, 5.3, c.vermilion);
+  props.box(0, 9.65, 0, 7.3, .22, 5.5, c.ink);
+  props.tube(0, 11.4, 0, .06, .08, 3.4, c.ink, 6);
+  props.quad([0, 12.9, 0], [2.1, 12.55, 0], [2.1, 11.65, 0], [0, 11.95, 0], c.ochre);
+
+  // Festive European hillclimb triangular bunting garlands strung across countryside straights
+  for (const bu of [.055, .17, .44, .69, .89]) {
+    const pB = track.sample(bu * L);
+    props.road(pB);
+    const span = w + 1.95;
+    for (const side of [-1, 1]) props.tube(side * span, 3.9, 0, .07, .1, 7.8, c.ink, 6);
+    const cols = [c.vermilion, c.ochre, c.blue, c.paper];
+    for (let k = 0; k < 10; k++) {
+      const f0 = k / 10, f1 = (k + 1) / 10, fm = (f0 + f1) * .5;
+      const x0 = -span + f0 * span * 2, x1 = -span + f1 * span * 2, xm = (x0 + x1) * .5;
+      const sag = u => 7.45 - Math.sin(u * PI) * 1.15;
+      props.tri([x0, sag(f0), 0], [x1, sag(f1), 0], [xm, sag(fm) - .92, 0], cols[k % 4]);
+    }
+  }
+
   // Original circular geometric vintage race number boards (NO real brand badges!)
   const makeRoundelBoard = (num, accent) => graphic(256, 256, (g, gw, gh) => {
     g.clearRect(0, 0, gw, gh);

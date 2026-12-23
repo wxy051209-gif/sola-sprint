@@ -1,8 +1,21 @@
 *{box-sizing:border-box}
 :root{font-size:min(1vw,1.8vh);--ink:#103644;--paper:#fff7e6;--hot:#fa5326;--gold:#ffbf25;--mint:#41daca}
 body{margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:800 1.35rem Arial,Helvetica,sans-serif;user-select:none;font-variant-numeric:tabular-nums}
-#world,#grade,#risoGrain,#ui{position:fixed;inset:0;width:100%;height:100%}
-#grade,#risoGrain,#ui{pointer-events:none}
+#world,#grade,#speedLines,#risoGrain,#ui{position:fixed;inset:0;width:100%;height:100%}
+#grade,#speedLines,#risoGrain,#ui{pointer-events:none}
+#speedLines{
+  opacity:0;
+  transition:opacity .12s linear;
+  background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,247,210,.26) 0deg 1.1deg,transparent 1.1deg 9deg);
+  -webkit-mask-image:radial-gradient(ellipse 68% 64% at 50% 50%,transparent 52%,black 98%);
+  mask-image:radial-gradient(ellipse 68% 64% at 50% 50%,transparent 52%,black 98%);
+}
+body[data-theme="midnight"] #speedLines{
+  background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(0,240,255,.32) 0deg .9deg,transparent .9deg 6deg,rgba(204,255,0,.22) 6deg 6.8deg,transparent 6.8deg 12deg);
+}
+body[data-theme="riso"] #speedLines{
+  background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(28,27,26,.34) 0deg .8deg,transparent .8deg 7.5deg,rgba(230,59,46,.22) 7.5deg 8.2deg,transparent 8.2deg 15deg);
+}
 #risoGrain{display:none}
 #tacho,#tacho2{display:none}
 #grade{background:linear-gradient(0deg,#11132533,transparent 23%);box-shadow:inset 0 0 6rem #732d1319}
