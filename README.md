@@ -1,10 +1,10 @@
 # Sola Sprint
 
-[![make.fun · best-kart-racer-game-20261222-1600](https://github.com/wxy051209-gif/sola-sprint/badge/best-kart-racer-game-20261222-1600.svg)](https://github.com/wxy051209-gif/sola-sprint/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
-[![rank](https://github.com/wxy051209-gif/sola-sprint/badge/best-kart-racer-game-20261222-1600/wxy051209-gif/sola-sprint/rank.svg)](https://github.com/wxy051209-gif/sola-sprint/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
-[![reward](https://github.com/wxy051209-gif/sola-sprint/badge/best-kart-racer-game-20261222-1600/wxy051209-gif/sola-sprint/reward.svg)](https://github.com/wxy051209-gif/sola-sprint/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/wxy051209-gif/sola-sprint/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/wxy051209-gif/sola-sprint/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
-Make.fun entry for the **best kart racer** competition. [View the live bounty page](https://github.com/wxy051209-gif/sola-sprint/bounty/best-kart-racer-game-20261222-1600).
+Make.fun entry for the **best kart racer** competition. [View the live bounty page](https://make.fun/bounty/best-kart-racer-game-20261222-1600).
 
 Race seven rivals through the white arcades and lighthouse bends of Porto Sole. Each Grand Prix is three laps of a 1.06 km coastal circuit.
 
