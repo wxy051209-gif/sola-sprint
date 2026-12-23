@@ -12,7 +12,7 @@ class Race {
     this.cars=this.theme.drivers.map(makeRacer);
     this.player=this.cars[0]; this.order=[...this.cars].sort((a,b)=>a.rank-b.rank);
     this.boxes=this.theme.pickups.flatMap((t,i)=>[-5.25,-1.75,1.75,5.25].map((d,j)=>
-      ({s:t*this.track.length,d,timer:0,seed:i*7+j})));
+      ({s:t*this.track.length,d,timer:0,owner:-1,claims:[],seed:i*7+j})));
     this.pads=this.theme.pads.map(([u,d])=>({s:u*this.track.length,d}));
     this.traps=[]; this.note=''; this.notice=0; this.flash=0;
     this.finalOrder=[];
@@ -45,13 +45,16 @@ class Race {
   collect(c,dt) {
     const dist=s=>Math.abs(this.track.gap(c.s,s));
     if(c.item===-1 && !c.spin) for(const box of this.boxes) {
-      if(box.timer>0 || dist(box.s)>1.65 || Math.abs(c.d-box.d)>1.7) continue;
+      if(box.claims[c.id]===c.lap || dist(box.s)>1.9 ||
+        Math.abs(c.d-box.d)>2.35) continue;
       const pool=c.rank<3?[1,2,2,0,1]:c.rank>=6?[3,0,3,1,0,2]:[0,1,2,3];
       c.item=pool[Math.floor(this.random()*pool.length)];
       c.wait=.8+this.random()*2.2;
       c.pickupFlash=.72;
       c.pickupBurst++;
-      box.timer=2.7;
+      box.claims[c.id]=c.lap;
+      box.timer=.72;
+      box.owner=c.id;
       this.signal(c,'pickup',this.theme.items[c.item].name.toUpperCase());
       break;
     }

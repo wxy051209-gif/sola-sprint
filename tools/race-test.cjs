@@ -209,6 +209,26 @@ test('items-and-shield-block', () => {
   assert.equal(race.note, 'SAND TRAP');
 });
 
+// Pickup crates are shared scenery but each kart can claim one once per lap.
+// An AI claim must not make the player miss the same crate.
+test('pickup-refresh-and-player-claim', () => {
+  const { race } = makeRace();
+  go(race);
+  const p = race.player, ai = race.cars[1], box = race.boxes[0];
+  p.s = box.s; p.d = box.d; p.lap = 1; p.item = -1;
+  ai.s = box.s; ai.d = box.d; ai.lap = 1; ai.item = -1;
+  race.collect(ai, DT);
+  assert.ok(ai.item >= 0, 'AI should claim the crate');
+  race.collect(p, DT);
+  assert.ok(p.item >= 0, 'player should still claim an AI-claimed crate');
+  p.item = -1;
+  race.collect(p, DT);
+  assert.equal(p.item, -1, 'a kart cannot claim the same crate twice in one lap');
+  p.lap = 2;
+  race.collect(p, DT);
+  assert.ok(p.item >= 0, 'crate should refresh for the next lap');
+});
+
 
 // Full-distance integration with digital controls, no edits to race state.
 test('three-lap-race-from-the-grid', () => {
@@ -238,4 +258,4 @@ test('three-lap-race-from-the-grid', () => {
   assert.equal(race.traps.length, 0);
   assert.equal(race.time, 0);
 });
-console.log('ALL 8 TESTS PASSED');
+console.log('ALL 9 TESTS PASSED');

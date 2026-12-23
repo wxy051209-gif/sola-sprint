@@ -81,7 +81,7 @@ class ChaseView {
       // player's silhouette. Keep a little breathing room in the chase view.
       m.base.visible=!car.id || (grid
         ? !car.finish
-        : (!(end||menu||car.finish) && gap>2.35 && gap<182));
+        : (!(end||menu||car.finish) && gap>-80 && gap<182));
       if(m.base.visible) poseKart(m,car,track.sample(car.s,car.d),t,!car.id);
     }
     const cfg=theme.camera;
@@ -121,7 +121,7 @@ class ChaseView {
     for(let i=0;i<race.boxes.length;i++) {
       const o=race.boxes[i],m=this.crates[i];
       const gap=track.gap(c.s,o.s);
-      m.visible=!menu && !o.timer && gap>-3 && gap<144;
+      m.visible=!menu && o.claims[0]!==race.player.lap && gap>-3 && gap<144;
       if(!m.visible)continue;
       m.children[0].position.y=1.27+.14*Math.sin(t*3+i*1.7);
       m.children[0].rotation.set(.08,Math.sin(t*2+i*.45)*.57,.14*Math.cos(t*2+i));

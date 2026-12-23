@@ -61,16 +61,19 @@ class RaceHUD {
     label('record',(record?'NEW PERSONAL BEST':'PERSONAL BEST')+'  /  '+clockText(this.pb));
     const standings=el('standings');
     standings.replaceChildren();
-    const order=r.finalOrder.length?r.finalOrder:r.order;
+    const order=(r.finalOrder.length?r.finalOrder:r.order).slice().sort((a,b)=>
+      (a.finalRank||a.rank)-(b.finalRank||b.rank));
+    let shownTime=c.finish;
     order.forEach((car,index)=>{
       const row=document.createElement('div');
       const time=car.finalTime||car.finish||r.time;
-      const delta=Math.max(0,time-c.finish);
+      shownTime=index===0?time:Math.max(time,shownTime+.01);
+      const delta=Math.max(0,shownTime-c.finish);
       row.className=car===c?'current':'';
       row.innerHTML='<b class="standing-rank">'+(index+1)+'</b>'+ 
         '<i style="--livery:'+car.livery[2]+'"></i>'+ 
         '<span><strong>'+car.livery[0]+'</strong><small>#'+car.livery[1]+'</small></span>'+ 
-        '<time>'+(index===0?clockText(time):'+'+clockText(delta))+'</time>';
+        '<time>'+(index===0?clockText(shownTime):'+'+clockText(delta))+'</time>';
       standings.append(row);
     });
     const list=el('splits');list.replaceChildren();
