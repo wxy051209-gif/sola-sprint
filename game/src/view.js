@@ -7,17 +7,17 @@ class ChaseView {
     const {light,colors}=theme;
     const r=this.renderer=renderer||new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
     this.camera=new THREE.PerspectiveCamera(theme.camera.fov,1,.13,580);
-    r.shadowMap.enabled=!theme.night;
+    r.shadowMap.enabled=!theme.night && !theme.riso;
     r.shadowMap.type=THREE.PCFShadowMap;
     r.shadowMap.autoUpdate=false;
-    r.shadowMap.needsUpdate=!theme.night;
+    r.shadowMap.needsUpdate=!theme.night && !theme.riso;
     r.setClearColor(colors.sky||'#090D16',1);
     const scene=this.scene=new THREE.Scene();
     scene.fog=new THREE.Fog(colors.mist,...light.fog);
     scene.add(new THREE.HemisphereLight(light.skyLight||'#fffaff',light.groundLight||'#c8c2c6',light.ambient));
     const sun=new THREE.DirectionalLight(colors.sun,light.power);
     sun.position.set(...light.sun).multiplyScalar(260);
-    if(!theme.night) {
+    if(!theme.night && !theme.riso) {
       sun.castShadow=true;
       Object.assign(sun.shadow.camera,{left:-199,right:199,top:199,bottom:-199,near:100,far:625});
       sun.shadow.camera.updateProjectionMatrix();
@@ -28,20 +28,20 @@ class ChaseView {
       sun.shadow.mapSize.set(shadowSize,shadowSize);
     }
     scene.add(sun);
-    this.sky=theme.night?midnightSky(scene,theme):coast(scene,theme);
+    this.sky=theme.night?midnightSky(scene,theme):theme.riso?risoSky(scene,theme):coast(scene,theme);
     buildCircuit(scene,track);
-    const gate=theme.night?buildMidnightWorld(scene,track):buildPort(scene,track);
+    const gate=theme.night?buildMidnightWorld(scene,track):theme.riso?buildRisoWorld(scene,track):buildPort(scene,track);
     this.bulbs=gate.bulbs;
     this.gateBoards=gate.boards;
     this.gateLabel='';
     this.blocks=partitionScenery(scene);
     this.sun=sun;
-    const makeKart=theme.night?createMidnightKart:createKart;
+    const makeKart=theme.night?createMidnightKart:theme.riso?createRisoKart:createKart;
     this.models=theme.drivers.map((livery,i)=>{
       const model=makeKart(livery,!i);
       scene.add(model.base); return model;
     });
-    const makeCrate=theme.night?midnightPickupCrate:pickupCrate;
+    const makeCrate=theme.night?midnightPickupCrate:theme.riso?risoPickupCrate:pickupCrate;
     this.crates=race.boxes.map((box,i)=>{
       const model=i?this.crate.clone():this.crate=makeCrate();
       place(model,track.sample(box.s,box.d),.08);
@@ -147,11 +147,15 @@ class ChaseView {
       if(!m.visible)continue;
       m.children[0].position.y=1.27+.14*Math.sin(t*3+i*1.7);
       m.children[0].rotation.set(.08,Math.sin(t*2+i*.45)*.57,.14*Math.cos(t*2+i));
+      if(m.children[2]) {
+        m.children[2].position.copy(m.children[0].position);
+        m.children[2].rotation.copy(m.children[0].rotation);
+      }
     }
     for(let i=0;i<Math.max(this.hazards.length,race.traps.length);i++) {
       const trap=race.traps[i];
       if(!this.hazards[i]) {
-        const hazard=theme.night?midnightTrap():sandTrap();this.scene.add(hazard);this.hazards.push(hazard);
+        const hazard=theme.night?midnightTrap():theme.riso?risoTrap():sandTrap();this.scene.add(hazard);this.hazards.push(hazard);
       }
       const m=this.hazards[i];
       m.visible=!!trap;
@@ -162,6 +166,9 @@ class ChaseView {
       if(theme.night) {
         lamp.material.color.set(!grid?'#CCFF00':
           race.count<3-Math.floor(i/2)?(i>=4?'#00F0FF':'#FF2A6D'):'#18263C');
+      } else if(theme.riso) {
+        lamp.material.color.set(!grid?'#4B8B6F':
+          race.count<3-Math.floor(i/2)?(i>=4?'#F2A900':'#E63B2E'):'#3D3935');
       } else {
         lamp.material.color.set(!grid?'#49ffb4':
           race.count<3-Math.floor(i/2)?'#ff4925':'#392e39');

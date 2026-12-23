@@ -146,6 +146,17 @@ function poseKart(model,c,frame,t,hero) {
         ret.scale.set(s,s,1);
       }
     }
+  } else if(model.riso) {
+    shield.visible=!c.finish && c.shield>0;
+    shield.material.opacity=.14;
+    ring.rotation.y=.18*Math.sin(t*6);
+    ring.material.color.set('#1E4E79');
+    if(model.lock) {
+      model.lock.visible=!c.finish && c.magnet>0;
+      if(model.lock.visible) {
+        model.lock.position.z=-.35*Math.sin(t*14);
+      }
+    }
   } else {
     shield.visible=!c.finish && (c.shield>0||c.magnet>0);
     shield.material.opacity=c.shield>0?.062:0;
@@ -394,4 +405,182 @@ function createMidnightKart(livery,hero) {
   }
   const jets=fire.mesh(poster,false);jets.position.set(0,.28,1.78);rig.add(jets);
   return {base,rig,cap,wheels,ribbon,jets,shield,ring,lock,night:true};
+}
+
+// 1970s European Grand Prix vintage cigar-shaped racer with thick charcoal ink outlines,
+// original cream racing roundels (zero brand logos), exposed spoked tyres, leather pilot & goggles.
+function createRisoKart(livery,hero) {
+  const [,number,body,helmet,accent]=livery;
+  const ink='#1C1B1A', paper='#F6EFE0', chrome='#D9D2C4', leather='#76482B', blue='#1E4E79', ochre='#F2A900';
+  const base=new THREE.Group(), rig=new THREE.Group();
+  base.add(rig);
+
+  const a=new Batch();
+  // Classic tapered cigar/torpedo Grand Prix fuselage (smooth chamfered oval cross-sections, no modern wings!)
+  a.hull([
+    [-1.96,.24,.26,.46,.09],
+    [-1.65,.46,.22,.60,.16],
+    [-1.15,.58,.20,.72,.20],
+    [-.45,.66,.19,.79,.22],
+    [.15,.68,.19,.58,.21],
+    [.75,.64,.20,.88,.22],
+    [1.38,.50,.23,.82,.19],
+    [1.76,.32,.29,.66,.12]
+  ],body);
+  // Dark undertray chassis & vintage nose oval radiator intake grille
+  a.box(0,.22,0,.92,.14,2.85,ink);
+  a.tube(0,.36,-1.94,.20,.20,.08,ink,14,PI/2);
+  a.tube(0,.36,-1.96,.15,.15,.06,'#33302D',14,PI/2);
+  // Team longitudinal vintage racing stripe along the cigar cowl
+  a.hull([[-1.76,.11,.55,.61,.02],[-1.12,.12,.69,.75,.02],[-.46,.12,.76,.82,.02]],accent);
+  a.hull([[.72,.12,.84,.90,.02],[1.36,.11,.78,.84,.02]],accent);
+  // Exposed tubular front/rear suspension arms + classic chrome roll-hoop behind cockpit
+  for(const k of [-1,1]) {
+    a.tube(k*.62,.36,-1.05,.045,.045,.72,ink,6,0,0,PI/2);
+    a.tube(k*.62,.42,1.02,.05,.05,.72,ink,6,0,0,PI/2);
+    // Iconic twin sweeping vintage chrome side exhaust pipes
+    a.tube(k*.68,.64,.95,.075,.085,1.25,chrome,10,PI/2+.06);
+    a.tube(k*.68,.60,1.59,.055,.055,.06,ink,10,PI/2);
+    // Retro bullet side mirrors
+    a.tube(k*.62,.84,-.42,.03,.03,.24,chrome,6,0,0,k*-.4);
+    a.rock(k*.70,.94,-.42,.10,.08,.15,chrome,1);
+    // Small classic round tail lamps
+    a.tube(k*.24,.46,1.76,.08,.08,.06,'#E63B2E',10,PI/2);
+  }
+  // Vintage tubular chrome roll-bar hoop
+  a.tube(-.26,1.08,.56,.048,.048,.52,chrome,8);
+  a.tube(.26,1.08,.56,.048,.048,.52,chrome,8);
+  a.tube(0,1.34,.56,.05,.05,.54,chrome,8,0,0,PI/2);
+  // Small windscreen lip ahead of cockpit
+  a.box(0,.88,-.46,.56,.18,.04,paper,.52);
+  // Vintage brown leather driver torso, steering wheel, and leather gloves
+  a.rock(0,.93,.04,.39,.50,.32,leather,1);
+  a.tube(0,.98,-.42,.29,.28,.06,ink,14,1.05);
+  for(const k of [-1,1]) {
+    a.rock(k*.35,.97,-.12,.15,.15,.30,leather,0,-.15,k*-.18);
+    a.rock(k*.26,1.04,-.38,.13,.12,.12,ink);
+  }
+  a.tube(0,1.24,.03,.30,.27,.14,accent,12);
+  const shell=a.mesh(enamel,false);
+  const shellInk=a.outlineMesh(.048,ink);
+  rig.add(shell,shellInk);
+
+  // Vintage open-face leather/cream racing helmet + oversized aviator goggles!
+  const head=new Batch();
+  head.rock(0,0,0,.47,.47,.49,helmet,hero?2:1);
+  head.tube(0,-.26,0,.44,.40,.14,leather,16);
+  // Racing stripe over vintage helmet crown
+  for(let j=0;j<12;j++) {
+    const ang=-.25+j*.24, ang2=ang+.245;
+    const pt=(angVal,x)=>{
+      const r=Math.sqrt(.50**2-x*x);
+      return [x,Math.sin(angVal)*r,Math.cos(angVal)*r];
+    };
+    head.quad(pt(ang,-.065),pt(ang2,-.065),pt(ang2,.065),pt(ang,.065),body);
+  }
+  // Oversized twin aviator goggles + thick charcoal goggle strap
+  head.tube(0,.05,0,.49,.49,.09,ink,18);
+  for(const k of [-1,1]) {
+    head.tube(k*.17,.06,-.44,.15,.15,.10,ink,12,PI/2);
+    head.tube(k*.17,.06,-.49,.11,.11,.05,ochre,12,PI/2);
+  }
+  const cap=new THREE.Group();
+  cap.add(head.mesh(enamel,false),head.outlineMesh(.042,ink));
+  cap.position.set(0,1.68,-.02);
+  rig.add(cap);
+
+  // Classic fluttering cream/ochre vintage silk racing scarf
+  const scarf=new Batch();
+  for(const k of [-1,1]) {
+    const P=[0,.03,0], Q=[k*.15,.12,.28], R=[k*.10,-.05,.31], S=[k*.36,.28,.68], T=[k*.27,.10,.70];
+    scarf.tri(P,Q,R,accent); scarf.quad(Q,S,T,R,accent);
+    scarf.tri(S,T,[k*.56,k>0?.25:.40,k>0?1.16:1.52],accent);
+  }
+  const ribbon=new THREE.Group();
+  ribbon.add(scarf.mesh(enamel,false),scarf.outlineMesh(.03,ink));
+  ribbon.position.set(.03,1.22,.26);
+  rig.add(ribbon);
+
+  // Exposed vintage treaded charcoal tyres with cream wire-dish wheel hubs + ink outline
+  const tyre=new Batch();
+  const segments=hero?22:12;
+  for(const sign of [-1,1]) {
+    tyre.tube(sign*.20,0,0,.40,.40,.10,ink,segments,0,0,PI/2);
+    tyre.tube(sign*.25,0,0,.30,.30,.03,paper,segments,0,0,PI/2);
+    tyre.tube(sign*.27,0,0,.24,.24,.03,chrome,segments,0,0,PI/2);
+    tyre.tube(sign*.29,0,0,.11,.11,.04,ink,10,0,0,PI/2);
+  }
+  tyre.tube(0,0,0,.44,.44,.38,ink,segments,0,0,PI/2);
+  const wheelProto=new THREE.Group();
+  wheelProto.add(tyre.mesh(enamel,false),tyre.outlineMesh(.036,ink));
+  const wheels=[];
+  for(const k of [-1,1]) for(const front of [true,false]) {
+    const w=wheelProto.clone();
+    w.position.set(k*.98,front?.38:.44,front?-1.05:1.02);
+    if(front) w.scale.set(.86,.86,.86);
+    rig.add(w); wheels.push(w);
+  }
+
+  // Original cream circular racing number roundels (tail cowl + both side flanks, ZERO commercial logos!)
+  const roundelTex=graphic(192,192,ctx=>{
+    ctx.clearRect(0,0,192,192);
+    ctx.fillStyle=paper;
+    ctx.beginPath();ctx.arc(96,96,86,0,TAU);ctx.fill();
+    ctx.lineWidth=12;ctx.strokeStyle=ink;ctx.stroke();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='900 106px Impact, "Arial Black", sans-serif';
+    ctx.fillStyle=ink;ctx.fillText(number,96,102);
+  });
+  // Top rear cowl roundel (clearly readable from chase cam!)
+  const topRoundel=placard(roundelTex,.64,.64,0,.90,1.08,rig);
+  topRoundel.rotation.x=-PI/2+.16;
+  // Side flank roundels
+  for(const k of [-1,1]) {
+    const sideR=placard(roundelTex,.52,.52,k*.69,.52,-.04,rig,k*PI/2);
+    sideR.rotation.y=k*PI/2;
+  }
+
+  // Hard graphic Risograph halftone-ink underbody shadow
+  const shadowTex=graphic(128,128,ctx=>{
+    ctx.clearRect(0,0,128,128);
+    ctx.fillStyle='rgba(28,27,26,0.52)';
+    ctx.beginPath();ctx.ellipse(64,64,46,56,0,0,TAU);ctx.fill();
+  });
+  const blob=placard(shadowTex,3.5,4.9,.18,.045,.12,rig);
+  blob.rotation.x=-PI/2;
+
+  // Vintage Spring Bumper Shield (Prussian blue + ochre concentric hoop, ONLY active for shield)
+  const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(1.94,1),
+    new THREE.MeshBasicMaterial({color:0x1E4E79,transparent:true,opacity:.15,depthWrite:false,side:THREE.DoubleSide,wireframe:true}));
+  shield.position.y=.78;shield.scale.set(1.06,.74,1.06);rig.add(shield);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.96,.07,6,28),new THREE.MeshBasicMaterial({color:0x1E4E79}));
+  ring.rotation.x=PI/2;shield.add(ring);
+
+  // Vintage Overprint Draft Tow slipstream ribbons & forward chevron bands (clearly readable in chase view!)
+  const lock=new THREE.Group();
+  const draft=new Batch();
+  // Twin aerodynamic Prussian-blue & mustard ochre print slipstream ribbons streaming forward from flanks
+  for(const k of [-1,1]) {
+    draft.quad([k*.76,.56,-1.65],[k*.92,.56,-1.65],[k*.62,1.35,-6.6],[k*.46,1.35,-6.6],blue);
+    draft.quad([k*.94,.52,-1.65],[k*1.04,.52,-1.65],[k*.74,1.30,-6.6],[k*.64,1.30,-6.6],ochre);
+  }
+  // Forward drafting chevrons raised into clean chase sightline
+  for(let j=0;j<3;j++) {
+    const z=-3.2-j*1.65, y=.95+j*.26, wCh=1.12-j*.12;
+    const col=j===1?ochre:j===0?'#E63B2E':blue;
+    draft.quad([-wCh,y,z],[0,y+.08,z-.65],[0,y+.08,z-.38],[-wCh,y,z+.26],col);
+    draft.quad([wCh,y,z],[0,y+.08,z-.65],[0,y+.08,z-.38],[wCh,y,z+.26],col);
+  }
+  lock.add(draft.mesh(poster,false),draft.outlineMesh(.03,ink));
+  lock.visible=false;
+  rig.add(lock);
+
+  // Comic-book vermilion + mustard ochre overprint exhaust flames
+  const fire=new Batch();
+  for(const k of [-1,1]) {
+    fire.tube(k*.68,0,.38,.014,.11,.74,'#E63B2E',8,PI/2);
+    fire.tube(k*.68,0,.16,.05,.095,.32,ochre,8,PI/2);
+  }
+  const jets=fire.mesh(poster,false);jets.position.set(0,.60,1.62);rig.add(jets);
+  return {base,rig,cap,wheels,ribbon,jets,shield,ring,lock,riso:true};
 }

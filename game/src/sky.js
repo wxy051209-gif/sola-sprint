@@ -149,3 +149,86 @@ function midnightSky(scene,theme) {
   scene.add(city.mesh(poster,false),lights.mesh(poster,false));
   return sky;
 }
+
+function risoSky(scene,theme) {
+  const c=theme.colors;
+  // Warm vintage poster cream-to-Prussian-blue sky with subtle Risograph halftone dot banding
+  const mat=new THREE.ShaderMaterial({
+    side:THREE.BackSide,depthWrite:false,
+    uniforms:{zenith:{value:paint(c.sky)},haze:{value:paint(c.horizon)},blue:{value:paint(c.blue)}},
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform vec3 zenith,haze,blue;
+      varying vec3 ray;
+      void main(){
+        vec3 v=normalize(ray);
+        float h=smoothstep(-.02,.52,v.y);
+        vec3 sky=mix(haze,zenith,pow(h,.68));
+        // Subtle Risograph halftone dot pattern in mid-upper sky
+        vec2 grid=vec2(atan(v.x,v.z)*95.,v.y*170.);
+        float dotDist=length(fract(grid)-.5);
+        float dotMask=1.-smoothstep(.16,.24,dotDist);
+        sky=mix(sky,blue,dotMask*smoothstep(.08,.48,v.y)*.16);
+        // Soft vintage warm sun disc
+        float r=distance(v,normalize(vec3(.38,.23,-1.)));
+        sky=mix(sky,vec3(.965,.935,.86),.35*exp(-r*4.5));
+        sky=mix(sky,vec3(.965,.935,.86),1.-smoothstep(.058,.062,r));
+        gl_FragColor=vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,16),mat);
+  sky.renderOrder=4;sky.material.depthTest=true;scene.add(sky);
+
+  // Capsule-shaped geometric vintage cream clouds with crisp charcoal ink outlines
+  const clouds=new Batch(), rand=seeded(theme.scenery.seed+7);
+  for(let i=0;i<22;i++) {
+    const a=i/22*TAU+(rand()-.5)*.14;
+    clouds.at(345*Math.sin(a),36+rand()*68,345*Math.cos(a),a);
+    const w=22+rand()*20, h=5.5+rand()*4.5;
+    clouds.box(0,0,0,w,h,8,c.paper);
+    clouds.rock(-w*.46,0,0,h*.9,h*.55,5.5,c.paper,1);
+    clouds.rock(w*.46,0,0,h*.9,h*.55,5.5,c.paper,1);
+    clouds.rock(w*.12,h*.55,0,w*.32,h*.62,6,c.paper,1);
+  }
+  const cloudMesh=clouds.mesh(new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),false);
+  const cloudInk=clouds.outlineMesh(.55,c.ink);
+  cloudInk.material.fog=false;
+  sky.add(cloudMesh,cloudInk);
+
+  // Rolling European countryside floor beneath the valley
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(1300,1300),new THREE.MeshBasicMaterial({color:'#4B8B6F'}));
+  floor.rotation.x=-PI/2;floor.position.y=-2.5;scene.add(floor);
+
+  // Patchwork printed meadow fields across the valley
+  const meadows=new Batch();
+  for(let i=0;i<90;i++) {
+    const a=rand()*TAU, r=60+rand()*230;
+    meadows.at(r*Math.sin(a),-2.35,r*Math.cos(a),rand()*PI);
+    meadows.box(0,0,0,26+rand()*42,.15,18+rand()*30,i%3===0?'#7BA36A':i%2?'#5B9675':'#3E7A60');
+  }
+  scene.add(meadows.mesh(poster,false));
+
+  // Layered flat Prussian-blue mountain ranges around the horizon with crisp charcoal outlines
+  const hills=new Batch();
+  const layers=[
+    {r:268,count:26,hLo:26,hHi:44,col:'#3B7394'},
+    {r:338,count:24,hLo:44,hHi:72,col:'#1E4E79'}
+  ];
+  for(const layer of layers) {
+    for(let i=0;i<layer.count;i++) {
+      const a=i/layer.count*TAU+(rand()-.5)*.08;
+      const h=layer.hLo+rand()*(layer.hHi-layer.hLo);
+      const w=52+rand()*54;
+      hills.at(layer.r*Math.sin(a),-8,layer.r*Math.cos(a),a);
+      hills.rock(0,h*.42,0,w,h,36,layer.col,0,.06,.1,.08);
+    }
+  }
+  scene.add(hills.mesh(poster,false),hills.outlineMesh(.85,c.ink));
+  return sky;
+}

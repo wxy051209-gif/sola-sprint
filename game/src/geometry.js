@@ -78,6 +78,35 @@ class Batch {
     m.castShadow=m.receiveShadow=shadows;
     return m;
   }
+  outlineMesh(thickness=.055,color='#1C1B1A') {
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(this.points,3));
+    g.computeVertexNormals();
+    const pos=g.attributes.position, nrm=g.attributes.normal;
+    // Average normals at shared vertex coordinates so flat-shaded ink outlines never split at creases
+    const sums=new Map();
+    const keyOf=i=>Math.round(pos.getX(i)*200)+','+Math.round(pos.getY(i)*200)+','+Math.round(pos.getZ(i)*200);
+    for(let i=0;i<pos.count;i++) {
+      const k=keyOf(i);
+      let s=sums.get(k);
+      if(!s) { s=[0,0,0]; sums.set(k,s); }
+      s[0]+=nrm.getX(i); s[1]+=nrm.getY(i); s[2]+=nrm.getZ(i);
+    }
+    for(let i=0;i<pos.count;i++) {
+      const s=sums.get(keyOf(i));
+      const len=Math.hypot(s[0],s[1],s[2])||1;
+      pos.setXYZ(i,
+        pos.getX(i)+s[0]/len*thickness,
+        pos.getY(i)+s[1]/len*thickness,
+        pos.getZ(i)+s[2]/len*thickness
+      );
+    }
+    pos.needsUpdate=true;
+    g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,side:THREE.BackSide}));
+    m.castShadow=m.receiveShadow=false;
+    return m;
+  }
 }
 function graphic(w,h,draw) {
   const tile=document.createElement('canvas');

@@ -1,6 +1,7 @@
 'use strict';
 function buildCircuit(scene,track) {
   if(track.theme.night) return buildMidnightCircuit(scene,track);
+  if(track.theme.riso) return buildRisoCircuit(scene,track);
   const {colors:c,halfWidth:w,cuts,pads}=track.theme, L=track.length;
   const n=Math.ceil(L/1.26);
   const road=new Batch(), trim=new Batch();
@@ -213,4 +214,126 @@ function buildMidnightCircuit(scene,track) {
     place(m,track.sample(spot.s,spot.d),.026);
     scene.add(m);
   }
+}
+
+function buildRisoCircuit(scene,track) {
+  const {colors:c,halfWidth:w,cuts,pads}=track.theme, L=track.length;
+  const n=Math.ceil(L/1.26);
+  const road=new Batch(), trim=new Batch(), fence=new Batch();
+  function point(s,d,h) {
+    const p=track.sample(s,d);
+    return [p.x,p.y+h,p.z];
+  }
+  function strip(b,s,t,d,e,h,color,endD=d,endE=e,endH=h) {
+    b.quad(point(s,d,h),point(s,e,h),point(t,endE,endH),point(t,endD,endH),color);
+  }
+  for(let i=0;i<n;i++) {
+    const s=i*L/n, t=(i+1)*L/n;
+    const a=track.shortcut(s), b=track.shortcut(t);
+    const bend=track.bend(s);
+    const L0=-w+Math.min(a,0), R0=w+Math.max(a,0);
+    const L1=-w+Math.min(b,0), R1=w+Math.max(b,0);
+    // Warm vintage printed rally tarmac
+    strip(road,s,t,L0,R0,0,c.asphalt,L1,R1);
+    // Bold cream dashed centerline with thin charcoal ink edges
+    if(i%6<3 && s>4 && t<L-31) {
+      strip(road,s,t,-.14,.14,.016,c.ink);
+      strip(road,s,t,-.085,.085,.020,c.paper);
+    }
+    for(const side of [-1,1]) {
+      const x=w*side+side*Math.max(0,side*a), z=w*side+side*Math.max(0,side*b);
+      const line=(left,right,y,color)=>strip(road,s,t,x+side*left,x+side*right,y,color,z+side*left,z+side*right);
+      // Thick charcoal ink road border + vintage vermilion & cream striped curbs
+      line(-.80,-.62,.020,c.ink);
+      line(-.62,-.44,.022,c.paper);
+      line(-.44,-.34,.022,c.ink);
+      line(-.34,.44,.018,(i>>1)%2?c.vermilion:c.paper);
+      line(.44,.56,.020,c.ink);
+      line(.56,side===1?1.8:4.4,0,c.stone);
+      if(side===-1) {
+        // Inner countryside low stone retaining wall with crisp charcoal ink mortar cap
+        const height=.78, base=1.35;
+        const wall=(off,y1,y2,col)=>road.quad(point(s,x+side*off,y1),point(t,z+side*off,y1),
+          point(t,z+side*off,y2),point(s,x+side*off,y2),col);
+        wall(base,-.2,height,i%3===0?'#BFA983':c.wall);
+        wall(base+.55,-.4,height,c.wall);
+        line(base,base+.55,height,c.stone);
+        wall(base-.03,height-.09,height+.02,c.ink);
+        wall(base-.03,height*.48-.03,height*.48+.03,c.ink);
+        line(base-.02,base+.06,height+.01,c.ink);
+        line(base+.48,base+.57,height+.01,c.ink);
+      } else {
+        // Outer rustic European wooden rally post-and-rail fence
+        const base=1.18;
+        const rail=(y1,y2,col)=>road.quad(point(s,x+side*base,y1),point(t,z+side*base,y1),
+          point(t,z+side*base,y2),point(s,x+side*base,y2),col);
+        rail(.44,.56,c.wood);
+        rail(.76,.88,c.wood);
+        rail(.88,.93,c.ink);
+        rail(.40,.44,c.ink);
+        if(i%3===0) {
+          const p=track.sample(s,x+side*base);
+          fence.road(p);
+          fence.box(0,.52,0,.18,1.08,.18,c.wood);
+        }
+      }
+      // Bold mustard ochre corner chevron signs with thick charcoal ink borders
+      if(Math.abs(bend)>.016 && side*bend<0 && i%4===0) {
+        const p=track.sample(s,x+side*1.58);
+        trim.road(p,0,-side*.82);
+        trim.box(0,1.18,0,.12,1.55,.12,c.ink);
+        trim.box(0,1.64,0,1.66,1.22,.11,c.ink);
+        trim.box(0,1.64,.02,1.46,1.02,.10,c.ochre);
+        const dir=-side;
+        for(const y of [-1,1]) trim.quad([-.52*dir,1.64+y*.44,.08],[.06*dir,1.64+y*.44,.08],
+          [.54*dir,1.64,.08],[-.04*dir,1.64,.08],c.ink);
+      }
+    }
+  }
+  // Cut aprons: vintage mustard ochre hatched bars framed in charcoal ink
+  for(const [a,b,side] of cuts) {
+    for(let j=0;j<8;j++) {
+      const s=L*mix(a,b,.22+j*.071);
+      strip(road,s-.1,s+1.45,side*(w-.34),side*(w+Math.abs(track.shortcut(s))-.88),.024,c.ink);
+      strip(road,s,s+1.35,side*(w-.42),side*(w+Math.abs(track.shortcut(s))-.96),.030,c.ochre);
+    }
+  }
+  // Hand-inked dark skid lines hugging the apexes
+  for(const offset of [-1.05,1.05]) {
+    const rubber=new Batch();
+    for(let i=0;i<n;i++) {
+      const s=i*L/n, t=(i+1)*L/n;
+      if(Math.abs(track.bend(s))<.011) continue;
+      const d=offset+clamp(track.bend(s)*84,-3,3), e=offset+clamp(track.bend(t)*84,-3,3);
+      strip(rubber,s,t,d-.14,d+.14,.014,c.ink,e-.14,e+.14);
+    }
+    scene.add(rubber.mesh(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}),false));
+  }
+  // Classic painted cream start grid boxes with charcoal ink borders
+  for(let i=0;i<8;i++) {
+    const s=-4.6-Math.floor(i/2)*6.25-i%2*1.3, x=i%2?2.65:-2.65;
+    for(const side of [-1,1]) {
+      const d=x+side*1.68;
+      strip(road,s-.98,s+1.96,d-.09,d+.09,.018,c.paper);
+      strip(road,s-1.96,s-1.28,d-.09,d+.09,.018,c.paper);
+    }
+    strip(road,s+1.80,s+2.01,x-1.76,x+1.76,.022,c.paper);
+    strip(road,s-2.0,s-1.80,x-.72,x+.72,.022,c.vermilion);
+  }
+  // High-contrast charcoal-and-cream checkered start/finish line
+  for(let i=0;i<24;i++) for(let j=0;j<3;j++)
+    strip(road,(j-1)*.55-.275,(j-1)*.55+.275,(i-12)*.55,(i-11)*.55,.028,(i+j)%2?c.ink:c.paper);
+  // Vintage overprint boost pads (charcoal frame + vermilion base + mustard ochre chevrons)
+  for(const [u,x] of pads) {
+    const s=u*L;
+    strip(road,s-2.65,s+2.65,x-2.1,x+2.1,.038,c.ink);
+    strip(road,s-2.48,s+2.48,x-1.92,x+1.92,.048,c.vermilion);
+    for(let i=-1;i<=1;i++) for(const k of [-1,1]) {
+      const a=s+i*1.55;
+      road.quad(point(a-.72,x+1.74*k,.072),point(a+.12,x+1.74*k,.072),
+        point(a+.94,x,.072),point(a+.10,x,.072),c.ochre);
+    }
+  }
+  const route=road.mesh(enamel,false);
+  scene.add(route,trim.mesh(enamel,false),fence.mesh(enamel,false),fence.outlineMesh(.04,c.ink));
 }

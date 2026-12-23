@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#103644">
-  <title>Sola Sprint — Solar &amp; Midnight Telemetry</title>
+  <title>Sola Sprint — Solar, Midnight &amp; Riso Grand Prix</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body data-phase="menu" data-theme="solar">
   <canvas id="world" aria-label="Racing circuit"></canvas>
   <div id="grade"></div>
+  <div id="risoGrain" aria-hidden="true"></div>
   <div id="ui">
     <section id="menu" class="sheet">
       <div class="eyebrow"><i class="sun"></i> <b id="menuPlace">PORTO SOLE</b> <span> / </span> <b id="menuSeries">GRAND PRIX</b></div>
@@ -19,11 +20,15 @@
       <div class="theme-picker" role="radiogroup" aria-label="Circuit theme">
         <button class="theme-opt active" id="pickSolar" data-pick="solar" role="radio" aria-checked="true">
           <i class="swatch solar-sw"></i>
-          <span><strong>SOLAR</strong><small>Porto Sole · Day</small></span>
+          <span><strong>SOLAR</strong><small>Porto Sole</small></span>
         </button>
         <button class="theme-opt" id="pickMidnight" data-pick="midnight" role="radio" aria-checked="false">
           <i class="swatch midnight-sw"></i>
-          <span><strong>MIDNIGHT</strong><small>Sector 09 · Night</small></span>
+          <span><strong>MIDNIGHT</strong><small>Sector 09</small></span>
+        </button>
+        <button class="theme-opt" id="pickRiso" data-pick="riso" role="radio" aria-checked="false">
+          <i class="swatch riso-sw"></i>
+          <span><strong>RISO '74</strong><small>Colline 74</small></span>
         </button>
       </div>
       <button class="primary" id="start">Start race <b>»</b></button>
@@ -40,7 +45,8 @@
       <div id="toast"></div>
       <canvas id="map" width="428" height="336" aria-label="Circuit map"></canvas>
       <div id="speed">
-        <div><strong id="velocity">000</strong> <b>KM/H</b></div>
+        <canvas id="tacho" width="240" height="240" aria-label="Mechanical tachometer"></canvas>
+        <div class="speed-digital"><strong id="velocity">000</strong> <b>KM/H</b></div>
         <div class="meter"><div id="fill"></div></div>
         <small id="power"></small>
       </div>
@@ -87,6 +93,7 @@
   <script src="vendor/three.min.js"></script>
   <script src="src/solar.js"></script>
   <script src="src/midnight.js"></script>
+  <script src="src/riso.js"></script>
   <script src="src/circuit.js"></script>
   <script src="src/driving.js"></script>
   <script src="src/race.js"></script>
@@ -94,6 +101,7 @@
   <script src="src/asphalt.js"></script>
   <script src="src/port.js"></script>
   <script src="src/midnight-scenery.js"></script>
+  <script src="src/riso-scenery.js"></script>
   <script src="src/sky.js"></script>
   <script src="src/karts.js"></script>
   <script src="src/effects.js"></script>

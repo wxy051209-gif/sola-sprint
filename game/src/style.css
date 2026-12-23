@@ -1,8 +1,10 @@
 *{box-sizing:border-box}
 :root{font-size:min(1vw,1.8vh);--ink:#103644;--paper:#fff7e6;--hot:#fa5326;--gold:#ffbf25;--mint:#41daca}
 body{margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:800 1.35rem Arial,Helvetica,sans-serif;user-select:none;font-variant-numeric:tabular-nums}
-#world,#grade,#ui{position:fixed;inset:0;width:100%;height:100%}
-#grade,#ui{pointer-events:none}
+#world,#grade,#risoGrain,#ui{position:fixed;inset:0;width:100%;height:100%}
+#grade,#risoGrain,#ui{pointer-events:none}
+#risoGrain{display:none}
+#tacho{display:none}
 #grade{background:linear-gradient(0deg,#11132533,transparent 23%);box-shadow:inset 0 0 6rem #732d1319}
 button{color:inherit;font:inherit;border:0;background:none;cursor:pointer;pointer-events:auto;padding:0;transition:transform .14s,background-color .14s}
 button:focus-visible{outline:.26rem solid var(--mint);outline-offset:.25rem}
@@ -24,16 +26,17 @@ h1 em{font-size:8.77rem;color:var(--hot);font-style:normal;text-shadow:.27rem .3
 .traits span{color:var(--hot)}
 .check{display:inline-block;width:2em;height:1.2em;transform:skewX(-10deg);background:repeating-conic-gradient(currentColor 0 25%,transparent 25% 50%) 0 0/.8em .8em}
 .primary{display:flex;align-items:center;justify-content:space-between;font-size:2.02rem;line-height:1;text-transform:uppercase;letter-spacing:-.042em;-webkit-text-stroke:.04em;width:26rem;height:5.43rem;padding:0 2rem;transform:skewX(-9deg);background:var(--hot);color:white;box-shadow:.36rem .36rem var(--ink);margin:2.4rem 0 1.86rem .4rem}
-.theme-picker{display:grid;grid-template-columns:1fr 1fr;gap:.88rem;width:26.4rem;margin:2.2rem 0 0 .2rem}
-.theme-opt{display:flex;align-items:center;gap:.75rem;padding:.72rem .88rem;transform:skewX(-9deg);background:#fffdf7;border:.18rem solid var(--ink);box-shadow:.22rem .22rem var(--ink);text-align:left;color:var(--ink)}
+.theme-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:.68rem;width:32.2rem;margin:2.1rem 0 0 .2rem}
+.theme-opt{display:flex;align-items:center;gap:.55rem;padding:.62rem .65rem;transform:skewX(-9deg);background:#fffdf7;border:.18rem solid var(--ink);box-shadow:.22rem .22rem var(--ink);text-align:left;color:var(--ink)}
 .theme-opt:hover{transform:skewX(-9deg) translate(.1rem,-.08rem)}
 .theme-opt.active{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:.26rem .26rem var(--gold)}
 .theme-opt span{display:flex;flex-direction:column;line-height:1.12}
-.theme-opt strong{font-size:1.14rem;letter-spacing:.08em}
-.theme-opt small{font-size:.76rem;letter-spacing:.04em;opacity:.76;font-weight:700}
-.swatch{width:1.6rem;height:1.6rem;border-radius:50%;flex:none;border:.14rem solid currentColor}
+.theme-opt strong{font-size:1.02rem;letter-spacing:.06em;white-space:nowrap}
+.theme-opt small{font-size:.72rem;letter-spacing:.03em;opacity:.76;font-weight:700;white-space:nowrap}
+.swatch{width:1.35rem;height:1.35rem;border-radius:50%;flex:none;border:.14rem solid currentColor}
 .solar-sw{background:linear-gradient(135deg,#ffbf25 0 48%,#fa5326 48% 100%)}
 .midnight-sw{background:linear-gradient(135deg,#090D16 0 46%,#00F0FF 46% 74%,#CCFF00 74% 100%)}
+.riso-sw{background:linear-gradient(135deg,#E63B2E 0 42%,#F2A900 42% 72%,#1E4E79 72% 100%)}
 .res-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
 #rating:empty{display:none}
 #telemetryChart{display:none;width:100%;height:auto;margin:.45rem 0 .4rem;border:1px solid rgba(0,240,255,.35)}
@@ -381,3 +384,339 @@ body[data-theme="midnight"] h3{transform:none;color:#00F0FF;text-shadow:0 0 12px
 body[data-theme="midnight"] #guide{border-color:rgba(0,240,255,.28)}
 body[data-theme="midnight"] #guide img{border-color:#00F0FF;border-radius:.3rem}
 body[data-theme="midnight"] #guide small{color:#9CC4E0}
+
+/* ==================== 70s RISO GRAND PRIX THEME ==================== */
+body[data-theme="riso"]{
+  background:#F6EFE0;
+  color:#1C1B1A;
+  font-family:Georgia,'Times New Roman',serif;
+}
+body[data-theme="riso"] #grade{
+  background:radial-gradient(circle at 50% 48%,transparent 64%,rgba(28,27,26,.16) 100%);
+  box-shadow:inset 0 0 0 .55rem #F6EFE0,inset 0 0 0 .78rem #1C1B1A;
+}
+/* Fullscreen Risograph paper grain (SVG feTurbulence data URI) + subtle halftone corner pattern */
+body[data-theme="riso"] #risoGrain{
+  display:block;
+  z-index:2;
+  opacity:.12;
+  mix-blend-mode:multiply;
+  background-image:
+    radial-gradient(rgba(30,78,121,.28) 1px,transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+  background-size:9px 9px,180px 180px;
+}
+body[data-theme="riso"] #ui{z-index:3}
+body[data-theme="riso"] .sheet{padding:0 3.4rem}
+body[data-theme="riso"] .sheet:before{
+  transform:none;
+  inset:0 0 0 -10rem;
+  background:#F6EFE0;
+  background-image:radial-gradient(rgba(30,78,121,.08) 1px,transparent 1px);
+  background-size:10px 10px;
+  border-right:.28rem solid #1C1B1A;
+}
+body[data-theme="riso"] .sheet:after{
+  transform:none;
+  inset:0 -1.55rem 0 auto;
+  width:1.55rem;
+  background:linear-gradient(90deg,#E63B2E 0 33.3%,#F2A900 33.3% 66.6%,#1E4E79 66.6% 100%);
+  border-right:.24rem solid #1C1B1A;
+  box-shadow:.32rem 0 rgba(28,27,26,.22);
+}
+body[data-theme="riso"] #result:before{
+  inset:0 -10rem 0 0;
+  border-right:0;
+  border-left:.28rem solid #1C1B1A;
+}
+body[data-theme="riso"] #result:after{
+  left:-1.55rem;right:auto;
+  border-right:0;
+  border-left:.24rem solid #1C1B1A;
+}
+body[data-theme="riso"] .sun{
+  width:2.8rem;height:2.8rem;border-radius:50%;
+  border:.2rem solid #1C1B1A;
+  background:linear-gradient(135deg,#E63B2E 0 38%,#F2A900 38% 68%,#1E4E79 68% 100%);
+  box-shadow:.2rem .2rem 0 #1C1B1A;
+}
+body[data-theme="riso"] .eyebrow{
+  font-family:Arial,Helvetica,sans-serif;
+  letter-spacing:.15em;color:#1E4E79;
+}
+body[data-theme="riso"] h1{
+  font-family:Georgia,'Times New Roman',serif;
+  font-style:italic;
+  font-weight:900;
+  transform:none;
+  -webkit-text-stroke:0;
+  font-size:8.6rem;
+  line-height:.88;
+  margin:1.7rem 0 1.6rem 0;
+  color:#1C1B1A;
+  text-shadow:.26rem .26rem 0 #E63B2E;
+}
+body[data-theme="riso"] h1 em{
+  font-family:Impact,'Arial Black',sans-serif;
+  font-style:normal;
+  font-size:5.3rem;
+  letter-spacing:.03em;
+  color:#E63B2E;
+  text-shadow:.24rem .24rem 0 #1C1B1A;
+}
+body[data-theme="riso"] .traits{
+  font-family:Arial,Helvetica,sans-serif;
+  border-top:.18rem solid #1C1B1A;
+  border-bottom:.18rem solid #1C1B1A;
+  padding:.52rem 0;
+  width:32.2rem;
+}
+body[data-theme="riso"] .traits span{color:#E63B2E}
+body[data-theme="riso"] .theme-opt{
+  transform:none;
+  font-family:Arial,Helvetica,sans-serif;
+  background:#F6EFE0;
+  border:.2rem solid #1C1B1A;
+  box-shadow:.24rem .24rem 0 #1E4E79;
+}
+body[data-theme="riso"] .theme-opt.active{
+  background:#1C1B1A;
+  color:#F6EFE0;
+  box-shadow:.28rem .28rem 0 #E63B2E;
+}
+body[data-theme="riso"] .theme-opt.active strong{color:#F2A900}
+body[data-theme="riso"] .primary{
+  transform:none;
+  font-family:Impact,'Arial Black',sans-serif;
+  letter-spacing:.06em;
+  -webkit-text-stroke:0;
+  background:#E63B2E;
+  color:#F6EFE0;
+  border:.22rem solid #1C1B1A;
+  box-shadow:.38rem .38rem 0 #1C1B1A;
+  margin:2.1rem 0 1.6rem 0;
+}
+body[data-theme="riso"] .primary:hover{
+  transform:translate(.14rem,-.12rem);
+  background:#1E4E79;
+}
+body[data-theme="riso"] .hint,body[data-theme="riso"] .back{
+  font-family:Arial,Helvetica,sans-serif;
+  color:#1C1B1A;
+}
+body[data-theme="riso"] kbd{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#F6EFE0;
+  border:.16rem solid #1C1B1A;
+  box-shadow:.14rem .14rem 0 #1C1B1A;
+  border-radius:.18rem;
+}
+body[data-theme="riso"] .tool{
+  background:#F6EFE0;
+  border:.2rem solid #1C1B1A;
+  box-shadow:.2rem .2rem 0 #1C1B1A;
+}
+body[data-theme="riso"] .tool:hover{background:#F2A900}
+
+/* Vintage Editorial Racing Poster HUD */
+body[data-theme="riso"] .timing{
+  transform:none;
+  filter:none;
+  width:14.2rem;
+  box-shadow:.34rem .34rem 0 #1C1B1A;
+}
+body[data-theme="riso"] .place{
+  background:#F6EFE0;
+  border:.22rem solid #1C1B1A;
+  border-left:.65rem solid #E63B2E;
+  color:#1C1B1A;
+  height:5.9rem;
+}
+body[data-theme="riso"] .place strong{
+  font-family:Impact,'Arial Black',sans-serif;
+  -webkit-text-stroke:0;
+  font-size:5.4rem;
+  text-shadow:.18rem .18rem 0 #E63B2E;
+}
+body[data-theme="riso"] .place sup{
+  font-family:Georgia,serif;font-style:italic;
+  -webkit-text-stroke:0;color:#1E4E79;
+}
+body[data-theme="riso"] .place small{font-family:Arial,sans-serif;color:#1C1B1A}
+body[data-theme="riso"] .lap{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#1C1B1A;
+  color:#F6EFE0;
+  border:.22rem solid #1C1B1A;
+  border-top:0;
+}
+body[data-theme="riso"] .lap .check{color:#F2A900}
+body[data-theme="riso"] .timing time{
+  font-family:Impact,'Arial Black',sans-serif;
+  top:9.3rem;left:0;
+  background:#F2A900;
+  color:#1C1B1A;
+  border:.18rem solid #1C1B1A;
+  box-shadow:.22rem .22rem 0 #1C1B1A;
+  padding:.18rem .65rem;
+  letter-spacing:.05em;
+}
+/* Vintage Postage-Stamp Item Frame */
+body[data-theme="riso"] #item{filter:none;top:6.2rem}
+body[data-theme="riso"] #icon{
+  width:7.2rem;height:7.2rem;
+  border-radius:.25rem;
+  background:#F6EFE0;
+  border:.24rem solid #1C1B1A;
+  outline:.22rem dashed #F6EFE0;
+  outline-offset:-.36rem;
+  box-shadow:.32rem .32rem 0 #E63B2E;
+  padding:.26rem;
+}
+body[data-theme="riso"] #icon b{
+  font-family:Georgia,serif;font-style:italic;
+  transform:none;-webkit-text-stroke:0;
+  color:#1C1B1A;opacity:.55;font-size:3.8rem;
+}
+body[data-theme="riso"] #itemName:not(:empty){
+  display:block;
+  font-family:Arial,Helvetica,sans-serif;
+  margin-top:.38rem;
+  padding:.16rem .5rem;
+  font-size:.76rem;
+  font-weight:900;
+  letter-spacing:.08em;
+  color:#F6EFE0;
+  background:#1E4E79;
+  border:.14rem solid #1C1B1A;
+  box-shadow:.18rem .18rem 0 #1C1B1A;
+  white-space:nowrap;
+}
+body[data-theme="riso"] #item kbd{
+  transform:none;
+  background:#1C1B1A;
+  color:#F6EFE0;
+  border:.14rem solid #1C1B1A;
+  margin-top:.22rem;
+}
+body[data-theme="riso"] #item.loaded #icon{
+  border-color:#1C1B1A;
+  box-shadow:.36rem .36rem 0 #1E4E79;
+}
+body[data-theme="riso"] #item.loaded kbd{background:#F2A900;color:#1C1B1A}
+body[data-theme="riso"] #map{filter:none;bottom:1.6rem;left:1.6rem}
+
+/* Mechanical Analog Tachometer (replaces digital speed box in Riso) */
+body[data-theme="riso"] #speed{
+  transform:none;
+  background:none;
+  border:0;
+  box-shadow:none;
+  text-shadow:none;
+  padding:0;
+  min-width:0;
+  bottom:1.65rem;
+  right:1.9rem;
+}
+body[data-theme="riso"] #tacho{
+  display:block;
+  width:13.8rem;
+  height:13.8rem;
+}
+body[data-theme="riso"] #speed .speed-digital,
+body[data-theme="riso"] #speed .meter{display:none}
+body[data-theme="riso"] #power{
+  font-family:Impact,'Arial Black',sans-serif;
+  letter-spacing:.08em;
+  bottom:14.3rem;
+  right:.4rem;
+  background:#E63B2E;
+  color:#F6EFE0;
+  border:.18rem solid #1C1B1A;
+  box-shadow:.22rem .22rem 0 #1C1B1A;
+}
+
+body[data-theme="riso"] #announce{
+  font-family:Georgia,'Times New Roman',serif;
+  font-style:italic;
+  transform:translate(-50%,-50%);
+  color:#F6EFE0;
+  -webkit-text-stroke:.055em #1C1B1A;
+  text-shadow:.32rem .32rem 0 #E63B2E;
+}
+body[data-theme="riso"] #announce small{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#F2A900;
+  color:#1C1B1A;
+  border:.18rem solid #1C1B1A;
+  box-shadow:.24rem .24rem 0 #1C1B1A;
+}
+body[data-theme="riso"] #toast{
+  font-family:Impact,'Arial Black',sans-serif;
+  letter-spacing:.08em;
+  transform:translate(-50%,-50%);
+  background:#F6EFE0;
+  color:#1C1B1A;
+  border:.22rem solid #1C1B1A;
+  box-shadow:.28rem .28rem 0 #E63B2E;
+}
+
+/* 1970s Motorsport Broadsheet Results Bulletin */
+body[data-theme="riso"] #result{padding-left:5.2rem;padding-right:3.2rem}
+body[data-theme="riso"] #result .eyebrow{margin-bottom:.7rem}
+body[data-theme="riso"] .res-head{padding-right:3.6rem;align-items:center}
+body[data-theme="riso"] #result h2{
+  font-family:Georgia,'Times New Roman',serif;
+  font-style:italic;
+  transform:none;
+  -webkit-text-stroke:0;
+  color:#1C1B1A;
+  font-size:4.4rem;
+  text-shadow:.24rem .24rem 0 #E63B2E;
+}
+body[data-theme="riso"] #rating{
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:1.05rem;
+  font-weight:900;
+  letter-spacing:.1em;
+  color:#F6EFE0;
+  background:#1E4E79;
+  border:.16rem solid #1C1B1A;
+  box-shadow:.2rem .2rem 0 #E63B2E;
+  padding:.24rem .62rem;
+  white-space:nowrap;
+}
+body[data-theme="riso"] #total{
+  font-family:Impact,'Arial Black',sans-serif;
+  color:#E63B2E;
+  font-size:2.9rem;
+  margin:.45rem 0 .45rem;
+}
+body[data-theme="riso"] #result .section-label{
+  font-family:Arial,Helvetica,sans-serif;
+  border-top:.2rem double #1C1B1A;
+  color:#1E4E79;
+  padding-top:.45rem;margin-top:.45rem;
+}
+body[data-theme="riso"] #standings{border-bottom:.16rem solid #1C1B1A;margin:.25rem 0 .45rem;font-family:Arial,Helvetica,sans-serif}
+body[data-theme="riso"] #standings div{border-bottom:.08rem solid rgba(28,27,26,.22);height:1.92rem}
+body[data-theme="riso"] #standings i{border:.11rem solid #1C1B1A}
+body[data-theme="riso"] #standings .current{background:#F2A900;transform:none;border:.14rem solid #1C1B1A}
+body[data-theme="riso"] #splits{border-top:.2rem solid #1C1B1A;font-family:Arial,Helvetica,sans-serif}
+body[data-theme="riso"] #splits div{border-bottom:.1rem solid rgba(28,27,26,.28);padding:.4rem 0}
+body[data-theme="riso"] #splits .best{background:#E63B2E;color:#F6EFE0;transform:none}
+body[data-theme="riso"] #record{font-family:Arial,Helvetica,sans-serif;margin:.7rem 0 0}
+body[data-theme="riso"] #result .primary{height:4.4rem;margin:.95rem 0 .8rem;width:27rem}
+body[data-theme="riso"] #modal{background:rgba(28,27,26,.65)}
+body[data-theme="riso"] #modal section{
+  background:#F6EFE0;
+  border:.28rem solid #1C1B1A;
+  border-top:.65rem solid #E63B2E;
+  box-shadow:.45rem .45rem 0 #1E4E79;
+  font-family:Arial,Helvetica,sans-serif;
+}
+body[data-theme="riso"] h3{
+  font-family:Georgia,serif;font-style:italic;
+  transform:none;color:#1C1B1A;text-shadow:.2rem .2rem 0 #F2A900;
+}
+body[data-theme="riso"] #guide img{border:.18rem solid #1C1B1A;border-radius:.25rem}

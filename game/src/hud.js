@@ -15,17 +15,18 @@ class RaceHUD {
     this.icon=-2;
     this.map=el('map').getContext('2d');
     this.chart=el('telemetryChart')?.getContext('2d')||null;
+    this.tacho=el('tacho')?.getContext('2d')||null;
     this.applyTheme(race);
   }
   applyTheme(race) {
     this.race=race;
     this.icon=-2;
     const theme=race.theme;
-    const night=!!theme.night;
+    const night=!!theme.night, riso=!!theme.riso;
     document.body.dataset.theme=theme.id||'solar';
-    document.title=(night?'Midnight Telemetry — ':'Sola Sprint — ')+theme.title;
+    document.title=(night?'Midnight Telemetry — ':riso?'Riso Grand Prix — ':'Sola Sprint — ')+theme.title;
     const meta=document.querySelector('meta[name="theme-color"]');
-    if(meta) meta.setAttribute('content',night?'#090D16':'#103644');
+    if(meta) meta.setAttribute('content',night?'#090D16':riso?'#F6EFE0':'#103644');
     for(const [k,v] of Object.entries(theme.hud)) document.documentElement.style.setProperty('--'+k,v);
     el('world').style.filter='saturate('+theme.effects.saturation+')';
     label('menuPlace',theme.eyebrow||theme.title.toUpperCase());
@@ -35,6 +36,8 @@ class RaceHUD {
     label('resPlace',theme.eyebrow||theme.title.toUpperCase());
     label('modalTip',night
       ?'Hit gas on 1 for launch boost. Ride acid-lime cut strips and cyan gates to shave sector time.'
+      :riso
+      ?'Hit gas on 1 for a clean getaway. Clip ochre inner aprons and vermilion pads to trim lap times.'
       :'Hit the gas on 1 for a launch boost. Cut across gold aprons to shave time off a lap.');
     el('guide').replaceChildren();
     this.icons=theme.items.map((item,i)=>{
@@ -64,8 +67,29 @@ class RaceHUD {
     catch {this.pb=Infinity;}
   }
   drawMap() {
-    const g=this.map,r=this.race,night=!!r.theme.night;
+    const g=this.map,r=this.race,night=!!r.theme.night,riso=!!r.theme.riso;
     g.clearRect(0,0,428,336);
+    if(riso) {
+      // Vintage poster paper circuit card with misregistered offset red shadow & ink border
+      g.fillStyle='rgba(230,59,46,0.38)';
+      g.fillRect(18,18,400,308);
+      g.fillStyle='#F6EFE0';
+      g.fillRect(10,10,400,308);
+      g.lineWidth=6;g.strokeStyle='#1C1B1A';g.strokeRect(10,10,400,308);
+      g.lineJoin='round';
+      g.lineWidth=26;g.strokeStyle='#1C1B1A';g.stroke(this.line);
+      g.lineWidth=14;g.strokeStyle='#F6EFE0';g.stroke(this.line);
+      const start=r.track.sample(0);
+      g.fillStyle='#E63B2E';g.fillRect(209+start.x,164+start.z,31,10);
+      for(let i=r.cars.length-1;i>=0;i--) {
+        const c=r.cars[i],p=r.track.sample(c.s);
+        g.beginPath();g.arc(224+p.x,169+p.z,i?9:15,0,TAU);
+        g.strokeStyle='#1C1B1A';g.lineWidth=i?5:7;
+        g.stroke();
+        g.fillStyle=c.livery[2];g.fill();
+      }
+      return;
+    }
     if(night) {
       g.fillStyle='rgba(9,13,22,0.72)';
       g.fillRect(10,10,408,316);
@@ -145,8 +169,75 @@ class RaceHUD {
       g.fillText('L0'+(i+1)+' '+clockText(p.v),p.x,p.y-10);
     });
   }
+  drawTachometer(c) {
+    const g=this.tacho;
+    if(!g) return;
+    const cx=120, cy=120, R=102;
+    g.clearRect(0,0,240,240);
+    // Misregistered Risograph Prussian-blue shadow ring
+    g.beginPath();g.arc(cx+5,cy+5,R+5,0,TAU);
+    g.fillStyle='rgba(30,78,121,0.42)';g.fill();
+    // Outer heavy charcoal ink bezel & cream dial face
+    g.beginPath();g.arc(cx,cy,R+6,0,TAU);g.fillStyle='#1C1B1A';g.fill();
+    g.beginPath();g.arc(cx,cy,R-2,0,TAU);g.fillStyle='#F6EFE0';g.fill();
+    g.beginPath();g.arc(cx,cy,R-9,0,TAU);g.lineWidth=2;g.strokeStyle='#1C1B1A';g.stroke();
+    // Sweeping gauge angles: 135 deg -> 405 deg (270 deg sweep)
+    const a0=PI*.75, sweep=PI*1.5;
+    // Vermilion redline band (8..10) & mustard charge arc
+    g.beginPath();
+    g.arc(cx,cy,R-17,a0+sweep*.78,a0+sweep);
+    g.lineWidth=11;g.strokeStyle='#E63B2E';g.stroke();
+    if(c.drift && c.charge>0) {
+      g.beginPath();
+      g.arc(cx,cy,R-17,a0,a0+sweep*Math.min(1,c.charge/1.15));
+      g.lineWidth=9;g.strokeStyle=c.charge>=1.15?'#E63B2E':'#F2A900';g.stroke();
+    }
+    // Tick marks & retro numerals 0..10
+    g.textAlign='center';g.textBaseline='middle';
+    g.font='900 18px Impact, "Arial Black", sans-serif';
+    for(let i=0;i<=20;i++) {
+      const ang=a0+sweep*(i/20);
+      const major=i%2===0;
+      const r1=R-10, r2=major?R-25:R-19;
+      g.beginPath();
+      g.moveTo(cx+Math.cos(ang)*r1,cy+Math.sin(ang)*r1);
+      g.lineTo(cx+Math.cos(ang)*r2,cy+Math.sin(ang)*r2);
+      g.lineWidth=major?3.5:2;
+      g.strokeStyle=i>=16?'#E63B2E':'#1C1B1A';
+      g.stroke();
+      if(major) {
+        const rx=cx+Math.cos(ang)*(R-34), ry=cy+Math.sin(ang)*(R-34);
+        g.fillStyle=i>=16?'#E63B2E':'#1C1B1A';
+        g.fillText(String(i/2),rx,ry);
+      }
+    }
+    // Gear box & digital km/h window inside lower dial (clean clearance from 0 and 10)
+    const kmh=Math.round(c.v*3.6);
+    const gear=Math.max(1,Math.min(5,1+Math.floor(kmh/34)));
+    g.fillStyle='#1C1B1A';
+    g.font='italic 900 26px Georgia, serif';
+    g.fillText(String(gear),cx,cy-24);
+    g.font='900 26px Impact, "Arial Black", sans-serif';
+    g.fillText(String(kmh).padStart(3,'0'),cx,cy+46);
+    g.font='800 12px Arial, sans-serif';
+    g.fillText('KM/H',cx,cy+66);
+    // Mechanical sweeping vermilion needle with ink shadow
+    const frac=clamp(c.v/45,0,1);
+    const needleAng=a0+sweep*frac;
+    g.save();
+    g.translate(cx,cy);
+    g.rotate(needleAng);
+    g.beginPath();
+    g.moveTo(-18,-4);g.lineTo(R-24,-1.5);g.lineTo(R-24,1.5);g.lineTo(-18,4);g.closePath();
+    g.fillStyle='#E63B2E';g.fill();
+    g.lineWidth=2;g.strokeStyle='#1C1B1A';g.stroke();
+    g.restore();
+    // Center brass/ink hub cap
+    g.beginPath();g.arc(cx,cy,10,0,TAU);g.fillStyle='#1C1B1A';g.fill();
+    g.beginPath();g.arc(cx,cy,4.5,0,TAU);g.fillStyle='#F2A900';g.fill();
+  }
   results() {
-    const r=this.race,c=r.player,night=!!r.theme.night;
+    const r=this.race,c=r.player,night=!!r.theme.night,riso=!!r.theme.riso;
     const record=c.finish<this.pb;
     if(record) {
       this.pb=c.finish;
@@ -158,7 +249,7 @@ class RaceHUD {
     const ratingEl=el('rating');
     if(ratingEl) {
       const grade=c.rank===1?'S':c.rank<=3?'A':'B';
-      ratingEl.textContent=night?'RANK '+grade:'';
+      ratingEl.textContent=night?'RANK '+grade:riso?'EDITION \'74':'';
     }
     const standings=el('standings');
     standings.replaceChildren();
@@ -187,7 +278,7 @@ class RaceHUD {
     if(night) this.drawTelemetryChart(c.splits,r.best);
   }
   draw() {
-    const r=this.race,c=r.player,night=!!r.theme.night;
+    const r=this.race,c=r.player,night=!!r.theme.night,riso=!!r.theme.riso;
     if(document.body.dataset.phase!==r.phase) {
       document.body.dataset.phase=r.phase;
       if(r.phase==='results')this.results();
@@ -202,16 +293,19 @@ class RaceHUD {
     fill.style.transform='scaleX('+Math.min(1,c.drift?c.charge/1.15:c.v/42)+')';
     if(night) {
       fill.style.background=c.drift?(c.charge>=1.15?'#CCFF00':c.charge>=.48?'#00F0FF':'#E6F1FF'):hot?'#CCFF00':'#00F0FF';
+    } else if(riso) {
+      fill.style.background=c.drift?(c.charge>=1.15?'#E63B2E':c.charge>=.48?'#F2A900':'#1E4E79'):hot?'#E63B2E':'#F2A900';
+      this.drawTachometer(c);
     } else {
       fill.style.background=c.drift?(c.charge>=1.15?'#ff602c':c.charge>=.48?'#ffdf33':'#fff7e6'):hot?'var(--mint)':'var(--gold)';
     }
-    label('power',c.finish?'':c.drift?(c.charge>=1.15?'SUPER DRIFT':c.charge>=.48?'RELEASE  »':'DRIFT'):c.magnet?(night?'SIGNAL LOCK':'MAG PULL'):hot?(night?'OVERCLOCK':'BOOST'):c.shield?'SHIELD  '+Math.ceil(c.shield):'');
+    label('power',c.finish?'':c.drift?(c.charge>=1.15?'SUPER DRIFT':c.charge>=.48?'RELEASE  »':'DRIFT'):c.magnet?(night?'SIGNAL LOCK':riso?'DRAFT TOW':'MAG PULL'):hot?(night?'OVERCLOCK':riso?'OVERPRINT TURBO':'BOOST'):c.shield?'SHIELD  '+Math.ceil(c.shield):'');
     if(this.icon!==c.item) {
       this.icon=c.item;
       el('item').classList.toggle('loaded',c.item>=0);
       if(c.item>=0) {
         el('icon').replaceChildren(this.icons[c.item]);
-        label('itemName',night?r.theme.items[c.item].name.toUpperCase():'');
+        label('itemName',(night||riso)?r.theme.items[c.item].name.toUpperCase():'');
       } else {
         el('icon').innerHTML='<b>?</b>';
         label('itemName','');
@@ -223,7 +317,7 @@ class RaceHUD {
     label('above',end?c.rank+suffix(c.rank).toUpperCase()+' PLACE':'');
     label('below',end?clockText(c.finish):'');
     label('toast',r.notice && !end&&!start?r.note:'');
-    el('grade').style.backgroundColor=r.flash?(night?'rgba(255,42,109,'+r.flash+')':'rgba(255,66,21,'+r.flash+')'):'';
+    el('grade').style.backgroundColor=r.flash?(night?'rgba(255,42,109,'+r.flash+')':riso?'rgba(230,59,46,'+r.flash+')':'rgba(255,66,21,'+r.flash+')'):'';
     this.drawMap();
   }
 }

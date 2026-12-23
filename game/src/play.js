@@ -1,5 +1,6 @@
 'use strict';
-const Themes={solar:Solar,midnight:Midnight};
+const Themes={solar:Solar,midnight:Midnight,riso:Riso};
+const ThemeOrder=['solar','midnight','riso'];
 const initialKey=(()=>{
   try {
     const q=new URLSearchParams(location.search).get('theme');
@@ -78,8 +79,9 @@ el('resume').onclick=()=>pauseRace(false);
 el('item').onclick=()=>{if(!paused)race.use(race.player);};
 el('pickSolar').onclick=()=>selectTheme('solar');
 el('pickMidnight').onclick=()=>selectTheme('midnight');
+el('pickRiso').onclick=()=>selectTheme('riso');
 
-const controls=new Set(['ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyW','KeyS','KeyD','Space','Enter','Escape','KeyM','ShiftLeft','ShiftRight','Digit1','Digit2']);
+const controls=new Set(['ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyW','KeyS','KeyD','Space','Enter','Escape','KeyM','ShiftLeft','ShiftRight','Digit1','Digit2','Digit3']);
 addEventListener('keydown',e=>{
   if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Enter' && document.activeElement?.tagName==='BUTTON' && document.activeElement.matches(':focus-visible'))return;
@@ -88,8 +90,17 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyM')return toggleMute();
   if(e.code==='Escape')return pauseRace(!paused);
   if(race.phase==='menu' && !paused) {
-    if(e.code==='Digit1'||e.code==='ArrowLeft'||e.code==='KeyA') return selectTheme('solar');
-    if(e.code==='Digit2'||e.code==='ArrowRight'||e.code==='KeyD') return selectTheme('midnight');
+    if(e.code==='Digit1') return selectTheme('solar');
+    if(e.code==='Digit2') return selectTheme('midnight');
+    if(e.code==='Digit3') return selectTheme('riso');
+    if(e.code==='ArrowLeft'||e.code==='KeyA') {
+      const i=(ThemeOrder.indexOf(activeThemeKey)+ThemeOrder.length-1)%ThemeOrder.length;
+      return selectTheme(ThemeOrder[i]);
+    }
+    if(e.code==='ArrowRight'||e.code==='KeyD') {
+      const i=(ThemeOrder.indexOf(activeThemeKey)+1)%ThemeOrder.length;
+      return selectTheme(ThemeOrder[i]);
+    }
   }
   if(e.code==='Enter') {
     if(paused)return pauseRace(false);

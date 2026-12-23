@@ -7,10 +7,12 @@ class MotorAudio {
     this.muted=false;
     this.paused=false;
     this.night=false;
+    this.riso=false;
   }
   setTheme(theme) {
     this.night=!!theme.night;
-    if(this.night) this.music.pause();
+    this.riso=!!theme.riso;
+    if(this.night||this.riso) this.music.pause();
   }
   unlock() {
     if(!this.ctx) {
@@ -44,7 +46,7 @@ class MotorAudio {
     if(!this.ctx)return;
     const on=!this.muted && !this.paused;
     this.out.gain.setTargetAtTime(on?.76:0,this.ctx.currentTime,.015);
-    if(on && !this.night) this.music.play().catch(()=>{});
+    if(on && !this.night && !this.riso) this.music.play().catch(()=>{});
     else this.music.pause();
   }
   tone(hz,to,time,volume,delay=0,wave='sine') {
@@ -70,10 +72,11 @@ class MotorAudio {
     this.motorGain.gain.setTargetAtTime(live?.034+c.v*.00082:0,t,.08);
     this.tyres.gain.setTargetAtTime(live && (c.drift||c.spin)?.112:0,t,.043);
     if(this.padGain) {
-      const pulse=this.night && live ? .032+.014*Math.sin(t*10.5) : 0;
-      const notes=[55,55,65.4,49];
-      this.pad.frequency.setTargetAtTime(notes[Math.floor(t*.75)%notes.length],t,.08);
-      this.padFilter.frequency.setTargetAtTime(180+c.v*5.5,t,.08);
+      const synth=this.night||this.riso;
+      const pulse=synth && live ? (this.riso ? .026+.012*Math.sin(t*13) : .032+.014*Math.sin(t*10.5)) : 0;
+      const notes=this.riso?[110,130.8,146.8,130.8,98,110]:[55,55,65.4,49];
+      this.pad.frequency.setTargetAtTime(notes[Math.floor(t*(this.riso?1.6:.75))%notes.length],t,.06);
+      this.padFilter.frequency.setTargetAtTime((this.riso?360:180)+c.v*5.5,t,.08);
       this.padGain.gain.setTargetAtTime(pulse,t,.06);
     }
   }

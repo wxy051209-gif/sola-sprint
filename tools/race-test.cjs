@@ -8,12 +8,12 @@ const root = process.cwd();
 const THREE = require(path.join(root, 'game/vendor/three.min.js'));
 const ctx = vm.createContext({ THREE, console, Math, Infinity, NaN, isFinite });
 
-for (const file of ['solar.js', 'midnight.js', 'circuit.js', 'driving.js', 'race.js']) {
+for (const file of ['solar.js', 'midnight.js', 'riso.js', 'circuit.js', 'driving.js', 'race.js']) {
   const full = path.join(root, 'game/src', file);
   vm.runInContext(fs.readFileSync(full, 'utf8'), ctx, { filename: full });
 }
 
-const { Solar, Midnight, Circuit, Race } = vm.runInContext('({ Solar, Midnight, Circuit, Race })', ctx);
+const { Solar, Midnight, Riso, Circuit, Race } = vm.runInContext('({ Solar, Midnight, Riso, Circuit, Race })', ctx);
 const DT = 1 / 120;
 const IDLE = { gas: false, brake: false, turn: 0, drift: false };
 
@@ -233,7 +233,7 @@ test('pickup-refresh-and-player-claim', () => {
 // Human/player pickup via Race.step() travel & crossing for all four item types,
 // nearest-crate claim, no large-dt tunneling, and next-lap crate refresh.
 test('player-pickup-all-four-items-via-step', () => {
-  for (const theme of [Solar, Midnight]) {
+  for (const theme of [Solar, Midnight, Riso]) {
     // Rank 4 uses balanced pool [0, 1, 2, 3]; pick deterministic random() values
     // that select each of the four items cleanly during actual Race.step() travel.
     const targets = [
@@ -368,6 +368,29 @@ test('midnight-three-lap-race-from-the-grid', () => {
   assert(sounds.includes('pickup'));
 });
 
+// Riso Grand Prix theme full 3-lap integration race from grid to results.
+test('riso-three-lap-race-from-the-grid', () => {
+  const { race, sounds } = makeRace(Riso);
+  race.start();
+  const car = race.player, track = race.track;
+  let input;
+  for (let tick = 0; tick < 160 / DT && race.phase !== 'results'; tick++) {
+    if (tick % 10 === 0) {
+      const curve = track.bend(car.s + 5);
+      const apex = Math.max(-4, Math.min(4, curve * 111));
+      const heading = (apex - car.d) * .09;
+      const correction = .56 * curve + ((heading - car.angle) * 6.7 + 3.85 * heading) / Math.max(14, car.v);
+      input = { ...IDLE, gas: true, turn: Math.abs(correction) < .0132 ? 0 : Math.sign(correction) };
+    }
+    race.step(input, DT);
+  }
+  assert.equal(race.phase, 'results');
+  assert.equal(car.rank, 1);
+  assert.equal(car.splits.length, 3);
+  assert.equal(sounds.filter(x => x === 'finish').length, 1);
+  assert(sounds.includes('pickup'));
+});
+
 // Full-distance integration with digital controls, no edits to race state.
 test('three-lap-race-from-the-grid', () => {
   const { race, sounds } = makeRace();
@@ -396,4 +419,4 @@ test('three-lap-race-from-the-grid', () => {
   assert.equal(race.traps.length, 0);
   assert.equal(race.time, 0);
 });
-console.log('ALL 12 TESTS PASSED');
+console.log('ALL 13 TESTS PASSED');
