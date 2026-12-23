@@ -144,6 +144,30 @@ function buildMidnightWorld(scene, track) {
     scene.add(m);
   }
 
+  // Braking-zone distance telemetry cards (100 / 50 / 0) before major bends
+  const distBoards = ['100', '50', '0'].map((txt, idx) => graphic(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#090D16'; ctx.fillRect(0, 0, w, h);
+    const col = idx === 2 ? '#FF2A6D' : idx === 1 ? '#CCFF00' : '#00F0FF';
+    ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = col; ctx.fillRect(14, 14, w - 28, 12);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 50px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = '#E6F1FF'; ctx.fillText(txt, w / 2, 74);
+    ctx.font = '700 18px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = col; ctx.fillText('M', w / 2, 108);
+  }));
+  const distGeo = new THREE.PlaneGeometry(1.32, 1.32);
+  const distMats = distBoards.map(tex => new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  for (const [apexU, side] of [[.16, -1], [.42, 1], [.71, -1]]) {
+    for (let k = 0; k < 3; k++) {
+      const p = track.sample((apexU - (2 - k) * .018) * L, side * (w + 2.15));
+      const card = new THREE.Mesh(distGeo, distMats[k]);
+      place(card, p, 1.85);
+      card.rotation.y += -side * .35;
+      scene.add(card);
+    }
+  }
+
   return buildMidnightGate(scene, track);
 }
 

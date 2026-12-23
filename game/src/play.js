@@ -94,15 +94,36 @@ function home() {
   race.reset();
   pauseRace(false);
 }
-function toggleMute() {
-  audio.muted=!audio.muted;
-  audio.unlock();
+function syncVolumeUI() {
+  const pct=Math.round(audio.volume*100);
+  const slider=el('volSlider');
+  if(slider && Number(slider.value)!==pct) slider.value=String(pct);
+  label('volVal',audio.muted?'0%':pct+'%');
   el('mute').classList.toggle('off',audio.muted);
   el('mute').setAttribute('aria-label',audio.muted?'Turn sound on':'Mute audio');
 }
+function setAudioVolume(v,fromUser=true) {
+  audio.setVolume(v);
+  if(fromUser && !audio.muted) audio.unlock();
+  syncVolumeUI();
+}
+function toggleMute() {
+  audio.muted=!audio.muted;
+  if(!audio.muted && audio.volume<=.001) audio.volume=.5;
+  audio.unlock();
+  syncVolumeUI();
+}
+syncVolumeUI();
 for(const id of ['start','again','restart']) el(id).onclick=startRace;
 for(const id of ['home','exit']) el(id).onclick=home;
 el('mute').onclick=toggleMute;
+if(el('volDown')) el('volDown').onclick=()=>{document.activeElement?.blur();audio.stepVolume(-.1);if(!audio.muted)audio.unlock();syncVolumeUI();};
+if(el('volUp')) el('volUp').onclick=()=>{document.activeElement?.blur();audio.stepVolume(.1);if(!audio.muted)audio.unlock();syncVolumeUI();};
+if(el('volSlider')) {
+  el('volSlider').oninput=e=>setAudioVolume(Number(e.target.value)/100,true);
+  el('volSlider').onchange=()=>document.activeElement?.blur();
+  el('volSlider').onpointerup=()=>document.activeElement?.blur();
+}
 el('pause').onclick=el('how').onclick=()=>pauseRace(true);
 el('resume').onclick=()=>pauseRace(false);
 el('item').onclick=()=>{if(!paused)race.use(race.player);};
@@ -116,15 +137,28 @@ for(const btn of document.querySelectorAll('.mode-opt')) btn.onclick=()=>selectP
 const controls=new Set([
   'ArrowLeft','ArrowUp','ArrowDown','ArrowRight',
   'KeyA','KeyW','KeyS','KeyD','KeyQ','KeyE','Tab',
-  'Space','Enter','NumpadEnter','Numpad0','Slash',
+  'Space','Enter','NumpadEnter','Numpad0','Numpad1','NumpadDecimal','NumpadDivide',
+  'Slash','Period','Minus','Equal','NumpadSubtract','NumpadAdd',
   'Escape','KeyM','ShiftLeft','ShiftRight','Digit1','Digit2','Digit3'
 ]);
+const P2ItemCodes=new Set(['Enter','NumpadEnter','Slash','NumpadDivide','Period','NumpadDecimal','Numpad1']);
+const P2ItemKeys=new Set(['/','?','、','.','Enter']);
+function isP2ItemEvent(e) {
+  return P2ItemCodes.has(e.code) || P2ItemKeys.has(e.key);
+}
 addEventListener('keydown',e=>{
-  if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
-  if(e.code==='Enter' && document.activeElement?.tagName==='BUTTON' && document.activeElement.matches(':focus-visible'))return;
+  const isP2Item=activePlayers===2 && race.phase==='race' && isP2ItemEvent(e);
+  if(!isP2Item && (!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey))return;
+  if(e.code==='Enter' && race.phase==='menu' && document.activeElement?.tagName==='BUTTON' && document.activeElement.matches(':focus-visible'))return;
   e.preventDefault();
   if(e.repeat)return;
   if(e.code==='KeyM')return toggleMute();
+  if(e.code==='Minus'||e.code==='NumpadSubtract') {
+    audio.stepVolume(-.1); if(!audio.muted) audio.unlock(); return syncVolumeUI();
+  }
+  if(e.code==='Equal'||e.code==='NumpadAdd') {
+    audio.stepVolume(.1); if(!audio.muted) audio.unlock(); return syncVolumeUI();
+  }
   if(e.code==='Escape')return pauseRace(!paused);
   if(race.phase==='menu' && !paused) {
     if(e.code==='Digit1') return selectTheme('solar',true);
@@ -148,17 +182,17 @@ addEventListener('keydown',e=>{
     }
     if(e.code==='Tab') return selectPlayers(activePlayers===1?2:1);
   }
-  if(e.code==='Enter') {
+  if(e.code==='Enter'||e.code==='NumpadEnter') {
     if(paused)return pauseRace(false);
     if(race.phase==='menu'||race.phase==='results') return startRace();
     if(race.phase==='race' && race.player2) return race.use(race.player2);
     return;
   }
   if(paused)return;
-  keys.add(e.code);
+  if(e.code) keys.add(e.code);
   if(activePlayers===2) {
     if(e.code==='ShiftLeft') race.use(race.player);
-    else if(e.code==='Slash'||e.code==='NumpadEnter') race.use(race.player2);
+    else if(isP2ItemEvent(e)) race.use(race.player2);
   } else {
     if(e.code.startsWith('Shift')) race.use(race.player);
   }

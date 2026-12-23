@@ -197,6 +197,16 @@ function buildPort(scene,track) {
       b.quad([0,y,.014],[side*1.1,y+.5,.014],[side*1.13,y+.69,.014],[0,y+.19,.014],c.wall);
     }
   }
+  // Moored coastal lateen sailboats near harbor straights for lively foreground sea depth
+  for(const [bu,bd,ang,hull] of [[.17,22,.4,c.stripe],[.205,25,-.5,'#089a9d'],[.24,23,.25,c.wood]]) {
+    const p=track.sample(bu*L,bd);
+    b.at(p.x,set.sea,p.z,p.h+ang);
+    b.rock(0,.62,0,4.6,1.08,1.72,hull);
+    b.tube(0,5.2,0,.06,.11,10.4,c.wood,6);
+    b.tri([-.16,10.3,0],[-.16,2.05,0],[-3.8,2.05,0],c.wall);
+    b.tri([.18,8.5,0],[.18,1.95,0],[3.2,1.95,0],hull===c.stripe?'#ffc752':c.stripe);
+    b.rock(0,.02,0,6.1,.04,2.45,'#d7f9e5');
+  }
   // Primary-color geometric markers make the Bauhaus language legible at a
   // glance without turning the coastal architecture into a billboard wall.
   for(const [u,side,shape,color] of set.bauhaus) {

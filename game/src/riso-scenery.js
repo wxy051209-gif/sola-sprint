@@ -160,6 +160,30 @@ function buildRisoWorld(scene, track) {
     props.tube(-1.9, .75, 1.4, .95, .95, 1.5, '#D9AD46', 10, 0, -.3, PI / 2);
   }
 
+  // Vintage 1970s covered wooden spectator grandstands with striped canvas awnings & pennants
+  for (const [gu, gside] of [[.028, 1], [.962, -1], [.142, 1]]) {
+    const pStand = track.sample(gu * L, gside * (w + 6.8));
+    props.road(pStand, 0, gside > 0 ? -PI / 2 : PI / 2);
+    // Wooden base & stepped bleachers
+    props.box(0, .5, 0, 14.5, 1.0, 5.2, '#6A4A35');
+    for (let row = 0; row < 3; row++) {
+      props.box(0, 1.3 + row * .85, -1.5 + row * 1.35, 13.8, .48, 1.05, row % 2 ? '#F6EFE0' : '#D9AD46');
+    }
+    // Roof posts & red-and-cream striped canopy
+    for (const px of [-6.6, 0, 6.6]) {
+      props.tube(px, 3.0, -2.1, .14, .16, 4.8, c.ink, 6);
+      props.tube(px, 3.3, 2.2, .14, .16, 5.4, c.ink, 6);
+    }
+    for (let seg = 0; seg < 7; seg++) {
+      props.box(-6.0 + seg * 2.0, 5.75, .1, 2.0, .34, 5.8, seg % 2 ? c.paper : c.vermilion, -.14);
+    }
+  }
+  // Hand-painted '74' stone countryside milestone marker along the valley bend
+  const pMile = track.sample(.066 * L, -(w + 3.2));
+  props.road(pMile, 0, .25);
+  props.box(0, .92, 0, 1.45, 1.85, .58, '#EFE6D1');
+  props.box(0, 1.98, 0, 1.56, .24, .66, c.vermilion);
+
   // Original circular geometric vintage race number boards (NO real brand badges!)
   const makeRoundelBoard = (num, accent) => graphic(256, 256, (g, gw, gh) => {
     g.clearRect(0, 0, gw, gh);

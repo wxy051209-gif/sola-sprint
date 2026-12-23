@@ -3,8 +3,14 @@
 class MotorAudio {
   constructor(music) {
     this.music=music;
-    music.volume=.32;
-    this.muted=false;
+    let saved=.75;
+    try {
+      const raw=localStorage.getItem('sola-sprint-volume');
+      if(raw!==null && isFinite(Number(raw))) saved=clamp(Number(raw),0,1);
+    } catch {}
+    this.volume=saved;
+    music.volume=.34*this.volume;
+    this.muted=this.volume<=.001;
     this.paused=false;
     this.night=false;
     this.riso=false;
@@ -13,6 +19,18 @@ class MotorAudio {
     this.nextAt=0;
     this.live=false;
     this.speedNorm=0;
+  }
+  setVolume(v) {
+    this.volume=clamp(Number(v)||0,0,1);
+    this.muted=this.volume<=.001;
+    this.music.volume=.34*this.volume;
+    try { localStorage.setItem('sola-sprint-volume',String(Math.round(this.volume*100)/100)); } catch {}
+    this.sync();
+    return Math.round(this.volume*100);
+  }
+  stepVolume(delta) {
+    const next=Math.round(clamp(this.volume+delta,0,1)*20)/20;
+    return this.setVolume(next);
   }
   setTheme(theme) {
     this.night=!!theme.night;
@@ -53,9 +71,10 @@ class MotorAudio {
     this.sync();
   }
   sync() {
+    this.music.volume=.34*this.volume;
     if(!this.ctx)return;
-    const on=!this.muted && !this.paused;
-    this.out.gain.setTargetAtTime(on?.78:0,this.ctx.currentTime,.015);
+    const on=!this.muted && !this.paused && this.volume>.001;
+    this.out.gain.setTargetAtTime(on?.82*this.volume:0,this.ctx.currentTime,.015);
     if(on && this.themeId==='solar') this.music.play().catch(()=>{});
     else this.music.pause();
   }

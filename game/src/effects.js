@@ -167,63 +167,60 @@ function createItemBadgeTextures(theme) {
     rr(18,18,w-44,h-44,14);g.lineWidth=3;g.strokeStyle='#FFBF25';g.stroke();
     return {x:20,y:20,s:w-48};
   };
-  const drawFallbackGlyph=(g,id,box)=>{
-    const cx=box.x+box.s/2, cy=box.y+box.s/2, r=box.s*.36;
+  // Pure procedural Canvas2D icons (never draws file:// images onto a WebGL canvas,
+  // avoiding cross-origin canvas tainting in offline file:// desktop browsers).
+  const drawItemGlyph=(g,id,box)=>{
+    const cx=box.x+box.s/2, cy=box.y+box.s/2, r=box.s*.38;
     g.save();
     g.lineCap='round';g.lineJoin='round';
     if(id==='boost') {
+      // Forward turbo chevron / bolt matching Solar/Midnight/Riso boost motif
       g.fillStyle=night?'#CCFF00':riso?'#E63B2E':'#FA5326';
       g.beginPath();
-      g.moveTo(cx+r*.18,cy-r*1.05);g.lineTo(cx-r*.72,cy+r*.12);g.lineTo(cx-r*.05,cy+r*.12);
-      g.lineTo(cx-r*.25,cy+r*1.05);g.lineTo(cx+r*.72,cy-r*.12);g.lineTo(cx+.06*r,cy-r*.12);
+      g.moveTo(cx+r*.18,cy-r*1.05);g.lineTo(cx-r*.74,cy+r*.12);g.lineTo(cx-r*.06,cy+r*.12);
+      g.lineTo(cx-r*.26,cy+r*1.05);g.lineTo(cx+r*.74,cy-r*.12);g.lineTo(cx+.06*r,cy-r*.12);
       g.closePath();g.fill();
-      g.lineWidth=5;g.strokeStyle=night?'#090D16':'#1C1B1A';g.stroke();
+      g.lineWidth=6;g.strokeStyle=night?'#090D16':'#1C1B1A';g.stroke();
     } else if(id==='shield') {
       g.fillStyle=night?'#00F0FF':riso?'#1E4E79':'#23C8BE';
       g.beginPath();
-      g.moveTo(cx,cy-r*1.02);g.lineTo(cx+r*.85,cy-r*.52);g.lineTo(cx+r*.68,cy+r*.42);
-      g.lineTo(cx,cy+r*1.02);g.lineTo(cx-r*.68,cy+r*.42);g.lineTo(cx-r*.85,cy-r*.52);
+      g.moveTo(cx,cy-r*1.02);g.lineTo(cx+r*.86,cy-r*.52);g.lineTo(cx+r*.68,cy+r*.42);
+      g.lineTo(cx,cy+r*1.02);g.lineTo(cx-r*.68,cy+r*.42);g.lineTo(cx-r*.86,cy-r*.52);
       g.closePath();g.fill();
-      g.lineWidth=5;g.strokeStyle=night?'#E6F1FF':'#1C1B1A';g.stroke();
+      g.lineWidth=6;g.strokeStyle=night?'#E6F1FF':'#1C1B1A';g.stroke();
+      g.beginPath();g.moveTo(cx,cy-r*.62);g.lineTo(cx,cy+r*.58);
+      g.lineWidth=4;g.strokeStyle=night?'#090D16':'#FFF7E6';g.stroke();
     } else if(id==='trap') {
       g.fillStyle=night?'#FF2A6D':riso?'#F2A900':'#FF8A1F';
       g.beginPath();
       for(let i=0;i<12;i++) {
-        const ang=i*PI/6, rad=i%2?r*.5:r*1.02;
+        const ang=i*PI/6, rad=i%2?r*.48:r*1.02;
         if(i) g.lineTo(cx+Math.cos(ang)*rad,cy+Math.sin(ang)*rad);
         else g.moveTo(cx+Math.cos(ang)*rad,cy+Math.sin(ang)*rad);
       }
       g.closePath();g.fill();
-      g.lineWidth=5;g.strokeStyle=night?'#090D16':'#1C1B1A';g.stroke();
+      g.lineWidth=6;g.strokeStyle=night?'#090D16':'#1C1B1A';g.stroke();
+      g.beginPath();g.arc(cx,cy,r*.24,0,TAU);
+      g.fillStyle=night?'#00F0FF':riso?'#E63B2E':'#103644';g.fill();
     } else {
       g.strokeStyle=night?'#00F0FF':riso?'#E63B2E':'#2A52D8';
       g.lineWidth=16;
-      g.beginPath();g.arc(cx,cy+r*.15,r*.68,PI,0);g.stroke();
-      g.beginPath();g.moveTo(cx-r*.68,cy+r*.15);g.lineTo(cx-r*.68,cy+r*.72);
-      g.moveTo(cx+r*.68,cy+r*.15);g.lineTo(cx+r*.68,cy+r*.72);g.stroke();
+      g.beginPath();g.arc(cx,cy+r*.12,r*.66,PI,0);g.stroke();
+      g.beginPath();g.moveTo(cx-r*.66,cy+r*.12);g.lineTo(cx-r*.66,cy+r*.72);
+      g.moveTo(cx+r*.66,cy+r*.12);g.lineTo(cx+r*.66,cy+r*.72);g.stroke();
       g.fillStyle=night?'#CCFF00':'#F6EFE0';
-      g.fillRect(cx-r*.86,cy+r*.52,r*.36,r*.34);
-      g.fillRect(cx+r*.50,cy+r*.52,r*.36,r*.34);
+      g.fillRect(cx-r*.86,cy+r*.50,r*.38,r*.34);
+      g.fillRect(cx+r*.48,cy+r*.50,r*.38,r*.34);
+      g.lineWidth=3;g.strokeStyle='#1C1B1A';
+      g.strokeRect(cx-r*.86,cy+r*.50,r*.38,r*.34);
+      g.strokeRect(cx+r*.48,cy+r*.50,r*.38,r*.34);
     }
     g.restore();
   };
-  return theme.items.map(item=>{
-    let box;
-    const tex=graphic(160,160,(g,w,h)=>{
-      box=drawFrame(g,w,h);
-      drawFallbackGlyph(g,item.id,box);
-    });
-    const img=new Image();
-    img.onload=()=>{
-      const canvas=tex.image;
-      const g=canvas.getContext('2d');
-      const b=drawFrame(g,canvas.width,canvas.height);
-      g.drawImage(img,b.x,b.y,b.s,b.s);
-      tex.needsUpdate=true;
-    };
-    img.src='assets/'+item.id+theme.iconSuffix;
-    return tex;
-  });
+  return theme.items.map(item=>graphic(160,160,(g,w,h)=>{
+    const box=drawFrame(g,w,h);
+    drawItemGlyph(g,item.id,box);
+  }));
 }
 
 class Effects {

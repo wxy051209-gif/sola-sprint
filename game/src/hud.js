@@ -43,21 +43,22 @@ class RaceHUD {
     const ks=el('keystrip');
     if(ks) {
       ks.innerHTML=two
-        ?'<span><b>P1</b> <kbd>WASD</kbd>+<kbd>SPACE</kbd>+<kbd>L-SHIFT</kbd></span>'+
-          '<span><b>P2</b> <kbd>↑←↓→</kbd>+<kbd>R-SHIFT</kbd>/<kbd>NUM0</kbd>+<kbd>/</kbd></span>'+
+        ?'<span><b>P1(L)</b> <kbd>WASD</kbd>+<kbd>SPACE</kbd>+<kbd>L-SHIFT</kbd></span>'+
+          '<span><b>P2(R)</b> <kbd>↑←↓→</kbd>+<kbd>R-SHIFT</kbd>+<kbd>ENTER</kbd>/<kbd>/</kbd></span>'+
           '<span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Scene</span>'+
-          '<span><kbd>Q</kbd><kbd>E</kbd> Diff</span>'
+          '<span><kbd>-</kbd><kbd>+</kbd> Vol</span>'
         :'<span><kbd>WASD</kbd> Steer</span>'+
           '<span><kbd>SPACE</kbd> Drift</span>'+
           '<span><kbd>SHIFT</kbd> Item</span>'+
           '<span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Scene</span>'+
           '<span><kbd>Q</kbd><kbd>E</kbd> Diff</span>'+
-          '<span><kbd>TAB</kbd> 1P/2P</span>';
+          '<span><kbd>TAB</kbd> 1P/2P</span>'+
+          '<span><kbd>-</kbd><kbd>+</kbd> Vol</span>';
     }
     const bar=el('controlsBar');
     if(bar) {
       bar.innerHTML=two
-        ?'<span><b>P1</b> <kbd>WASD</kbd> STEER</span><i>•</i><span><kbd>SPACE</kbd> DRIFT</span><i>•</i><span><kbd>L-SHIFT</kbd> ITEM</span>'
+        ?'<span><b>P1</b> <kbd>WASD</kbd></span><i>•</i><span><kbd>SPACE</kbd> DRIFT</span><i>•</i><span><kbd>L-SHIFT</kbd> ITEM</span>'
         :'<span><kbd>WASD</kbd> STEER</span><i>•</i><span><kbd>SPACE</kbd> DRIFT BOOST</span><i>•</i><span><kbd>SHIFT</kbd> ITEM</span>';
     }
   }
@@ -132,9 +133,9 @@ class RaceHUD {
       const start=r.track.sample(0);
       g.fillStyle='#E63B2E';g.fillRect(209+start.x,164+start.z,31,10);
       for(let i=r.cars.length-1;i>=0;i--) {
-        const c=r.cars[i],p=r.track.sample(c.s);
-        g.beginPath();g.arc(224+p.x,169+p.z,i?9:15,0,TAU);
-        g.strokeStyle='#1C1B1A';g.lineWidth=i?5:7;
+        const c=r.cars[i],p=r.track.sample(c.s),human=i===0||(r.player2&&i===1);
+        g.beginPath();g.arc(224+p.x,169+p.z,human?14:9,0,TAU);
+        g.strokeStyle=i===1&&r.player2?'#4B8B6F':'#1C1B1A';g.lineWidth=human?7:5;
         g.stroke();
         g.fillStyle=c.livery[2];g.fill();
       }
@@ -157,11 +158,11 @@ class RaceHUD {
       const start=r.track.sample(0);
       g.fillStyle='#CCFF00';g.fillRect(209+start.x,164+start.z,31,8);
       for(let i=r.cars.length-1;i>=0;i--) {
-        const c=r.cars[i],p=r.track.sample(c.s);
-        g.beginPath();g.arc(224+p.x,169+p.z,i?7.5:13,0,TAU);
-        g.strokeStyle=i?'#090D16':'#E6F1FF';g.lineWidth=i?4:6;
+        const c=r.cars[i],p=r.track.sample(c.s),human=i===0||(r.player2&&i===1);
+        g.beginPath();g.arc(224+p.x,169+p.z,human?13:7.5,0,TAU);
+        g.strokeStyle=human?'#E6F1FF':'#090D16';g.lineWidth=human?6:4;
         g.stroke();
-        g.fillStyle=i?(c.livery[4]||'#FF2A6D'):'#CCFF00';
+        g.fillStyle=i===0?'#CCFF00':(i===1&&r.player2?'#00F0FF':(c.livery[4]||'#FF2A6D'));
         g.fill();
       }
       return;
@@ -172,9 +173,9 @@ class RaceHUD {
     const start=r.track.sample(0);
     g.fillStyle=r.theme.hud.hot;g.fillRect(209+start.x,164+start.z,31,9);
     for(let i=r.cars.length-1;i>=0;i--) {
-      const c=r.cars[i],p=r.track.sample(c.s);
-      g.beginPath();g.arc(224+p.x,169+p.z,i?9:15,0,TAU);
-      g.strokeStyle=i?r.theme.hud.ink:'#fffdf8';g.lineWidth=i?5:9;
+      const c=r.cars[i],p=r.track.sample(c.s),human=i===0||(r.player2&&i===1);
+      g.beginPath();g.arc(224+p.x,169+p.z,human?15:9,0,TAU);
+      g.strokeStyle=human?'#fffdf8':r.theme.hud.ink;g.lineWidth=human?9:5;
       g.stroke();g.fillStyle=c.livery[2];g.fill();
     }
   }

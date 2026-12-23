@@ -28,15 +28,16 @@ Open [game/index.html](game/index.html) in desktop Chrome with WebGL enabled, an
 
 | Key | Action |
 | --- | --- |
-| `W` / `A` / `S` / `D` (or Arrows in 1P) | Player 1 accelerate, brake, steer (Left/Right also cycles themes on main menu) |
+| `W` / `A` / `S` / `D` (or Arrows in 1P) | Player 1 (Left in 2P) accelerate, brake, steer (Left/Right also cycles themes on main menu) |
 | `Space` / `Left Shift` | Player 1 drift boost / use item |
-| `↑` / `←` / `↓` / `→` | Player 2 accelerate, brake, steer (in 2P Split-Screen) |
-| `Right Shift` or `Numpad 0` / `/` or `Numpad Enter` | Player 2 drift boost / use item (in 2P Split-Screen) |
+| `↑` / `←` / `↓` / `→` | Player 2 (Right in 2P) accelerate, brake, steer |
+| `Right Shift` or `Numpad 0` / `Enter` or `/` | Player 2 drift boost / use item (`Numpad Enter`, `Numpad /`, `.` also supported) |
 | `1` / `2` / `3` | Select Solar, Midnight, or Riso '74 scene on main menu (live BGM switch) |
 | `Q` / `E` | Select AI difficulty (`Easy`, `Normal`, `Hard`, `Hell`) on main menu |
-| `Tab` | Toggle `1P Solo` / `2P Split-Screen` on main menu |
-| `Esc` / `M` / `Enter` | Pause / mute audio / start race |
-| Mouse | Click UI buttons, scene cards, difficulty tiers, and 1P/2P toggle |
+| `Tab` | Toggle `1P Solo` / `2P Split-Screen` (Left/Right) on main menu |
+| `-` / `+` or toolbar slider | Adjust music & sound volume (`0%–100%`, persisted locally) |
+| `Esc` / `M` / `Enter` | Pause / mute audio / start race on menu |
+| Mouse | Click UI buttons, scene cards, difficulty tiers, 1P/2P toggle, and volume slider |
 
 ## Local checks
 

@@ -143,8 +143,9 @@ class ChaseView {
     this[zoomProp]=approach(this[zoomProp],c.boost||c.magnet?1:0,6.8,dt);
     const zoom=this[zoomProp];
     camera.aspect=vw/Math.max(1,vh);
+    const split=race.players===2 && !menu && !end;
     const narrow=Math.max(0,1.56-camera.aspect);
-    camera.fov=cfg.fov+zoom*cfg.boostFov+narrow*17;
+    camera.fov=cfg.fov+zoom*cfg.boostFov+Math.min(18,narrow*18);
     camera.setViewOffset(vw,vh,0,0,vw,vh);
     let focus;
     if(menu || end) {
@@ -163,14 +164,14 @@ class ChaseView {
       camera.setViewOffset(vw,vh,vw*(menu?-.193:.198),-vh*.057,vw,vh);
     } else {
       const start=grid?1:Math.max(0,1-race.time*.7);
-      const back=cfg.distance+start*1.35+zoom*.55;
+      const back=cfg.distance+(split?.55:0)+start*1.35+zoom*.55;
       const yaw=p.h+.20*c.angle;
       const side=-c.slide*.68-start*c.d*.4;
       camera.position.set(p.x-Math.sin(yaw)*back+Math.cos(yaw)*side,
-        p.y+cfg.height+start*1.22-p.grade*back,p.z+Math.cos(yaw)*back+Math.sin(yaw)*side);
+        p.y+cfg.height+(split?.22:0)+start*1.22-p.grade*back,p.z+Math.cos(yaw)*back+Math.sin(yaw)*side);
       const ahead=track.sample(c.s+9.8,c.d*.73);
       focus=new Vec(ahead.x,ahead.y+1.02+start*.23,ahead.z);
-      camera.setViewOffset(vw,vh,0,vh*(.089-.055*start),vw,vh);
+      camera.setViewOffset(vw,vh,0,vh*((split?.068:.089)-.055*start),vw,vh);
     }
     camera.updateProjectionMatrix();
     camera.lookAt(focus);
@@ -237,10 +238,11 @@ class ChaseView {
     const size=this.renderer.getSize(new THREE.Vector2());
     const W=size.x, H=size.y;
     if(c2 && !menu && !end) {
-      const half=Math.floor(H/2);
+      // Left / Right split-screen: P1 (WASD) on left, P2 (Arrows) on right
+      const half=Math.floor(W/2);
       this.renderer.setScissorTest(true);
-      this.renderViewport(c,'zoom',0,half,W,H-half,t,dt,menu,end,grid);
-      this.renderViewport(c2,'zoom2',0,0,W,half,t,dt,menu,end,grid);
+      this.renderViewport(c,'zoom',0,0,half,H,t,dt,menu,end,grid);
+      this.renderViewport(c2,'zoom2',half,0,W-half,H,t,dt,menu,end,grid);
       this.renderer.setScissorTest(false);
     } else {
       this.renderer.setScissorTest(false);
